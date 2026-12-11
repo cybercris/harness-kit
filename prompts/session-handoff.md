@@ -1,0 +1,1 @@
+We are stopping. Update PROGRESS.md with: current goal, what is done, what is next, what blocks it, decisions made and why, and the exact first step to resume. Facts only, under 60 lines, replace stale lines. Then list anything left half-done in the working tree.

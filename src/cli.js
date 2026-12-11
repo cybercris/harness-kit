@@ -1,0 +1,109 @@
+import path from 'node:path';
+import fs from 'node:fs';
+import { PKG_ROOT, listSkills, listPrompts, parseFrontmatter } from './fsutil.js';
+import { init, installSkills, resolveSkills, TOOLS } from './init.js';
+import { check } from './check.js';
+
+const HELP = `harness-kit: rules, skills and prompts for AI coding agents
+
+Usage
+  npx harness-kit init [--tools claude,gemini,codex] [--skills core|all|a,b] [--force]
+  npx harness-kit add <skill...>          install more skills
+  npx harness-kit update [--force]        refresh installed skills (skips files you edited)
+  npx harness-kit list                    show skills and prompts
+  npx harness-kit prompt <name>           print a prompt, ready to paste
+  npx harness-kit check                   validate AGENTS.md and skills (exit 1 on problems)
+
+Options
+  --tools   claude,gemini,codex (default: claude,gemini,codex)
+  --skills  core (default), all, or a comma list
+  --force   overwrite files that already exist
+`;
+
+function parseArgs(argv) {
+  const opts = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--force') opts.force = true;
+    else if (a === '--tools') opts.tools = argv[++i];
+    else if (a === '--skills') opts.skills = argv[++i];
+    else if (a === '-h' || a === '--help') opts.help = true;
+    else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
+    else opts._.push(a);
+  }
+  return opts;
+}
+
+function parseTools(arg) {
+  const tools = (arg || 'claude,gemini,codex').split(',').map((s) => s.trim()).filter(Boolean);
+  const bad = tools.filter((t) => !TOOLS[t]);
+  if (bad.length) throw new Error(`unknown tool(s): ${bad.join(', ')}. Use: ${Object.keys(TOOLS).join(', ')}`);
+  return tools;
+}
+
+export async function run(argv, cwd = process.cwd()) {
+  const opts = parseArgs(argv);
+  const [cmd, ...rest] = opts._;
+  if (opts.help || !cmd) {
+    console.log(HELP);
+    return;
+  }
+
+  if (cmd === 'init') {
+    const res = init({ cwd, tools: parseTools(opts.tools), skills: resolveSkills(opts.skills), force: opts.force });
+    res.created.forEach((f) => console.log(`  created  ${f}`));
+    res.skills.written.forEach((f) => console.log(`  skill    ${f}`));
+    [...res.skipped, ...res.skills.skipped.map((f) => `${f} (edited by you, kept)`)].forEach((f) => console.log(`  kept     ${f}`));
+    console.log('\nNext: open AGENTS.md, fix anything the detection got wrong, then run "npx harness-kit check".');
+    return;
+  }
+
+  if (cmd === 'add') {
+    if (!rest.length) throw new Error('usage: harness-kit add <skill...>');
+    const skills = resolveSkills(rest.join(','));
+    const res = installSkills({ cwd, tools: parseTools(opts.tools), skills, force: opts.force });
+    res.written.forEach((f) => console.log(`  skill    ${f}`));
+    res.skipped.forEach((f) => console.log(`  kept     ${f} (edited by you, use --force)`));
+    return;
+  }
+
+  if (cmd === 'update') {
+    const manifest = path.join(cwd, '.harness', 'manifest.json');
+    if (!fs.existsSync(manifest)) throw new Error('no .harness/manifest.json here. Run "harness-kit init" first.');
+    const known = Object.keys(JSON.parse(fs.readFileSync(manifest, 'utf8')).files);
+    const names = [...new Set(known.map((f) => f.split(path.sep).slice(-2)[0]))].filter((n) => listSkills().includes(n));
+    const res = installSkills({ cwd, tools: parseTools(opts.tools), skills: names, force: opts.force });
+    res.written.forEach((f) => console.log(`  updated  ${f}`));
+    res.skipped.forEach((f) => console.log(`  kept     ${f} (edited by you, use --force)`));
+    return;
+  }
+
+  if (cmd === 'list') {
+    console.log('Skills (npx harness-kit add <name>)');
+    for (const name of listSkills()) {
+      const fm = parseFrontmatter(fs.readFileSync(path.join(PKG_ROOT, 'skills', name, 'SKILL.md'), 'utf8'));
+      console.log(`  ${name.padEnd(22)} ${fm?.description ?? ''}`);
+    }
+    console.log('\nPrompts (npx harness-kit prompt <name>)');
+    for (const name of listPrompts()) console.log(`  ${name}`);
+    return;
+  }
+
+  if (cmd === 'prompt') {
+    const name = rest[0];
+    if (!name || !listPrompts().includes(name)) throw new Error(`usage: harness-kit prompt <name>. Available: ${listPrompts().join(', ')}`);
+    process.stdout.write(fs.readFileSync(path.join(PKG_ROOT, 'prompts', `${name}.md`), 'utf8'));
+    return;
+  }
+
+  if (cmd === 'check') {
+    const { problems, warnings } = check(cwd);
+    warnings.forEach((w) => console.log(`  warn     ${w}`));
+    problems.forEach((p) => console.log(`  problem  ${p}`));
+    if (!problems.length) console.log(warnings.length ? '\nOK, with warnings.' : 'OK. Harness looks healthy.');
+    if (problems.length) process.exitCode = 1;
+    return;
+  }
+
+  throw new Error(`unknown command "${cmd}". Run "harness-kit --help".`);
+}

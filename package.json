@@ -1,0 +1,19 @@
+{
+  "name": "harness-kit",
+  "version": "0.1.0",
+  "description": "A tiny, zero-dependency harness for AI coding agents: rules file, skills, prompts and a check script that work with Claude Code, Gemini CLI, Codex and anything that reads AGENTS.md.",
+  "type": "module",
+  "bin": { "harness-kit": "bin/cli.js" },
+  "files": ["bin", "src", "templates", "skills", "prompts", "docs", "README.md", "README.pt-BR.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test",
+    "check": "node bin/cli.js check"
+  },
+  "engines": { "node": ">=18" },
+  "keywords": ["ai", "agents", "harness", "harness-engineering", "claude-code", "gemini-cli", "codex", "agents-md", "skills", "prompts", "llm", "developer-tools"],
+  "author": "Cristiano Soares <https://www.linkedin.com/in/cybercris/>",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/cybercris/harness-kit.git" },
+  "homepage": "https://github.com/cybercris/harness-kit#readme",
+  "bugs": { "url": "https://github.com/cybercris/harness-kit/issues" }
+}
