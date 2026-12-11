@@ -8,11 +8,11 @@
 
 ```bash
 cd your-project
-npx github:cybercris/harness-kit init
-npx github:cybercris/harness-kit check
+npx @cybercris/harness-kit init
+npx @cybercris/harness-kit check
 ```
 
-Runs straight from GitHub (needs Node 18+ and git). No npm package yet.
+Needs Node 18+. Published on npm as [`@cybercris/harness-kit`](https://www.npmjs.com/package/@cybercris/harness-kit).
 
 It reads your `package.json` (or `pyproject.toml`, `go.mod`, `Cargo.toml`, Maven, Gradle, .NET) and fills in your real test, lint and build commands.
 
@@ -61,10 +61,10 @@ Each line here comes from a real mistake.
 40 skills in 9 categories. `init` installs the core four (marked ★). Add single skills or a whole category with `add`.
 
 ```bash
-npx github:cybercris/harness-kit add security-check write-tests   # single skills
-npx github:cybercris/harness-kit add frontend security            # whole categories
-npx github:cybercris/harness-kit init --skills all                # everything
-npx github:cybercris/harness-kit list
+npx @cybercris/harness-kit add security-check write-tests   # single skills
+npx @cybercris/harness-kit add frontend security            # whole categories
+npx @cybercris/harness-kit init --skills all                # everything
+npx @cybercris/harness-kit list
 ```
 
 **Workflow** (`add workflow`)
@@ -159,7 +159,7 @@ Skills follow the open `SKILL.md` format: a folder with a `SKILL.md` that has `n
 Prompts for the work you repeat. Print one and paste it:
 
 ```bash
-npx github:cybercris/harness-kit prompt fix-bug
+npx @cybercris/harness-kit prompt fix-bug
 ```
 
 27 prompts. Placeholders are in `[BRACKETS]`.
@@ -189,7 +189,7 @@ npx github:cybercris/harness-kit prompt fix-bug
 Use it in CI:
 
 ```yaml
-- run: npx github:cybercris/harness-kit check
+- run: npx @cybercris/harness-kit check
 ```
 
 ## How the harness gets better
