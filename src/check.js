@@ -2,6 +2,9 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { readIfExists, parseFrontmatter } from './fsutil.js';
 
+/** Placeholders written by init; a plain "TODO" in a legitimate rule does not count. */
+export const TODO_MARKER = /TODO: (describe the stack|command that runs)/;
+
 /** Returns { problems: string[], warnings: string[] }. Exit code 1 only on problems. */
 export function check(cwd) {
   const problems = [];
@@ -14,7 +17,7 @@ export function check(cwd) {
     const lines = agents.split('\n').length;
     if (lines > 200) problems.push(`AGENTS.md has ${lines} lines. Agents follow short files better: keep it under 200 (ideal: under 100).`);
     else if (lines > 120) warnings.push(`AGENTS.md has ${lines} lines. Consider moving details into skills.`);
-    if (/TODO/.test(agents)) problems.push('AGENTS.md still has TODO placeholders. Fill them in.');
+    if (TODO_MARKER.test(agents)) problems.push('AGENTS.md still has TODO placeholders from the template. Fill them in.');
     if (!/##\s*(Definition of done|Done)/i.test(agents)) problems.push('AGENTS.md has no "Definition of done" section.');
     if (!/##\s*Rules/i.test(agents)) warnings.push('AGENTS.md has no "Rules" section (where each repeated mistake becomes a line).');
     if (/\b(password|secret|api[_-]?key)\s*[:=]\s*\S{8,}/i.test(agents)) problems.push('AGENTS.md looks like it contains a secret. Remove it.');

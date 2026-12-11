@@ -2,7 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { PKG_ROOT, listSkills, listPrompts, parseFrontmatter } from './fsutil.js';
 import { init, installSkills, resolveSkills, TOOLS } from './init.js';
-import { check } from './check.js';
+import { check, TODO_MARKER } from './check.js';
 import { CATEGORIES, categoryOf } from './categories.js';
 
 const HELP = `harness-kit: rules, skills and prompts for AI coding agents
@@ -26,8 +26,11 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--force') opts.force = true;
-    else if (a === '--tools') opts.tools = argv[++i];
-    else if (a === '--skills') opts.skills = argv[++i];
+    else if (a === '--tools' || a === '--skills') {
+      const value = argv[++i];
+      if (!value || value.startsWith('--')) throw new Error(`${a} needs a value. See "harness-kit --help".`);
+      opts[a.slice(2)] = value;
+    }
     else if (a === '-h' || a === '--help') opts.help = true;
     else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
     else opts._.push(a);
@@ -55,6 +58,8 @@ export async function run(argv, cwd = process.cwd()) {
     res.created.forEach((f) => console.log(`  created  ${f}`));
     res.skills.written.forEach((f) => console.log(`  skill    ${f}`));
     [...res.skipped, ...res.skills.skipped.map((f) => `${f} (edited by you, kept)`)].forEach((f) => console.log(`  kept     ${f}`));
+    const agentsText = fs.readFileSync(path.join(cwd, 'AGENTS.md'), 'utf8');
+    if (TODO_MARKER.test(agentsText)) console.log('\nAGENTS.md has TODO lines (stack or commands not detected). Fill them in before running check.');
     console.log('\nNext: open AGENTS.md, fix anything the detection got wrong, then run "npx @cybercris/harness-kit check".');
     return;
   }

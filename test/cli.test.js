@@ -73,7 +73,7 @@ test('edited skills are kept, untouched ones are updated', () => {
 
 test('check flags TODO, missing done section and bad skills', () => {
   const d = tmp();
-  fs.writeFileSync(path.join(d, 'AGENTS.md'), '# x\n- Test: TODO\n');
+  fs.writeFileSync(path.join(d, 'AGENTS.md'), '# x\n- Test: TODO: command that runs the tests\n');
   fs.mkdirSync(path.join(d, '.claude/skills/bad'), { recursive: true });
   fs.writeFileSync(path.join(d, '.claude/skills/bad/SKILL.md'), 'no frontmatter');
   const { problems } = check(d);
@@ -99,4 +99,28 @@ test('every skill belongs to exactly one category', () => {
 test('a category name expands to its skills, without duplicates', () => {
   assert.deepEqual(resolveSkills('frontend'), CATEGORIES.frontend);
   assert.deepEqual(resolveSkills('security,security-check'), CATEGORIES.security);
+});
+
+test('check ignores a plain TODO in a rule but flags the template placeholders', async () => {
+  const { check: chk } = await import('../src/check.js');
+  const dir = tmp();
+  const base = '# P\n## Rules\n- Never leave a TODO without an issue link\n## Definition of done\n- tests pass\n';
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), base);
+  assert.equal(chk(dir).problems.length, 0);
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), base + 'Test: TODO: command that runs the tests\n');
+  assert.ok(chk(dir).problems.some((p) => /TODO/.test(p)));
+});
+
+test('--skills without a value fails instead of using defaults', async () => {
+  const { run } = await import('../src/cli.js');
+  await assert.rejects(() => run(['init', '--skills'], tmp()), /needs a value/);
+});
+
+test('update does not rewrite files that did not change', async () => {
+  const { installSkills } = await import('../src/init.js');
+  const dir = tmp();
+  installSkills({ cwd: dir, tools: ['claude'], skills: ['plan-first'] });
+  const again = installSkills({ cwd: dir, tools: ['claude'], skills: ['plan-first'] });
+  assert.equal(again.written.length, 0);
+  assert.equal(again.unchanged.length, 1);
 });

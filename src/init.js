@@ -27,7 +27,7 @@ function renderAgentsMd(cwd) {
 export function installSkills({ cwd, tools, skills, force }) {
   const manifestPath = path.join(cwd, MANIFEST);
   const manifest = JSON.parse(readIfExists(manifestPath) || '{"files":{}}');
-  const report = { written: [], skipped: [] };
+  const report = { written: [], skipped: [], unchanged: [] };
   for (const tool of tools) {
     const dir = TOOLS[tool].skillsDir;
     if (!dir) continue;
@@ -40,6 +40,11 @@ export function installSkills({ cwd, tools, skills, force }) {
       const untouched = current !== null && known && sha(current) === known;
       if (current !== null && !untouched && !force) {
         report.skipped.push(rel);
+        continue;
+      }
+      if (current === src) {
+        manifest.files[rel] = sha(src);
+        report.unchanged.push(rel);
         continue;
       }
       writeFile(dest, src);
