@@ -68,6 +68,12 @@ Prompts: `new-feature`, `split-task`, `api-endpoint`, `db-migration`, `write-adr
 
 Mantenha o `AGENTS.md` com menos de 100 linhas. Quando crescer, mova um assunto para uma skill.
 
+## Complementos recomendados
+
+Fora do kit, só linkados de propósito.
+
+- [i-have-adhd](https://github.com/ayghri/i-have-adhd), de Ayoub G. (MIT): um estilo de resposta pessoal, com a ação primeiro e passos numerados. Ele trata de como você lê, não de regra de projeto, então não vem no kit. Instale só para você: `claude plugin marketplace add ayghri/i-have-adhd` e depois `claude plugin install i-have-adhd@i-have-adhd`.
+
 ## Não incluído de propósito
 
 Nenhuma regra de empresa, nenhum segredo, nenhuma telemetria, nenhuma chamada de rede.

@@ -211,6 +211,12 @@ Keep `AGENTS.md` under 100 lines. When it grows, move a topic into a skill. More
 
 Tested by the author with Claude Code and Gemini CLI. Found something that does not work in your tool? Open an issue.
 
+## Recommended companions
+
+Not part of this kit, linked on purpose.
+
+- [i-have-adhd](https://github.com/ayghri/i-have-adhd) by Ayoub G. (MIT): a personal output style that makes replies action-first with numbered steps. It is about how you read, not a project rule, so it is not bundled here. Install it for yourself: `claude plugin marketplace add ayghri/i-have-adhd`, then `claude plugin install i-have-adhd@i-have-adhd`.
+
 ## Not included on purpose
 
 No company-specific rules, no secrets, no telemetry, no network calls. The CLI only reads your project files and writes the files listed above.
