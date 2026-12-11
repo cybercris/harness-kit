@@ -8,9 +8,11 @@ O `harness-kit` dá ao seu agente de IA o que fica em volta do modelo e decide s
 
 ```bash
 cd seu-projeto
-npx harness-kit init
-npx harness-kit check
+npx github:cybercris/harness-kit init
+npx github:cybercris/harness-kit check
 ```
+
+Roda direto do GitHub (precisa de Node 18+ e git). Ainda não está no npm.
 
 Ele lê o `package.json` (ou `pyproject.toml`, `go.mod`, `Cargo.toml`, Maven, Gradle, .NET) e preenche os comandos reais de teste, lint e build.
 
@@ -34,13 +36,13 @@ PROGRESS.md                    log para a próxima sessão continuar de onde par
 
 ## Skills e prompts
 
-São 40 skills em 9 categorias e 27 prompts. `npx harness-kit list` mostra tudo. O `init` instala as quatro principais; com `add` você escolhe skills soltas ou uma categoria inteira:
+São 40 skills em 9 categorias e 27 prompts. `npx github:cybercris/harness-kit list` mostra tudo. O `init` instala as quatro principais; com `add` você escolhe skills soltas ou uma categoria inteira:
 
 ```bash
-npx harness-kit add security-check write-tests   # skills soltas
-npx harness-kit add frontend security            # categorias inteiras
-npx harness-kit init --skills all                # tudo
-npx harness-kit prompt fix-bug
+npx github:cybercris/harness-kit add security-check write-tests   # skills soltas
+npx github:cybercris/harness-kit add frontend security            # categorias inteiras
+npx github:cybercris/harness-kit init --skills all                # tudo
+npx github:cybercris/harness-kit prompt fix-bug
 ```
 
 | Categoria | Skills |
