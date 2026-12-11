@@ -12,6 +12,8 @@ export const CATEGORIES = {
   backend: ['node-backend-conventions', 'python-conventions'],
   devops: ['ci-pipeline', 'dockerfile-hardening'],
   ai: ['prompt-engineering', 'llm-evals', 'mcp-server'],
+  docs: ['always-make-beautiful-readme'],
+  product: ['market-truth-check'],
 };
 
 export function categoryOf(skill) {

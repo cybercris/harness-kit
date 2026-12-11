@@ -36,7 +36,7 @@ PROGRESS.md                    log para a próxima sessão continuar de onde par
 
 ## Skills e prompts
 
-São 40 skills em 9 categorias e 27 prompts. `npx @cybercris/harness-kit list` mostra tudo. O `init` instala as quatro principais; com `add` você escolhe skills soltas ou uma categoria inteira:
+São 42 skills em 11 categorias e 27 prompts. `npx @cybercris/harness-kit list` mostra tudo. O `init` instala as quatro principais; com `add` você escolhe skills soltas ou uma categoria inteira:
 
 ```bash
 npx @cybercris/harness-kit add security-check write-tests   # skills soltas

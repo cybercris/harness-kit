@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- New skills: `always-make-beautiful-readme` (docs) and `market-truth-check` (product, with a 0-10 score and an 8 cut-off).
+
 ## 0.2.1
 - check: only the template placeholders (`TODO: describe the stack`, `TODO: command that runs ...`) fail; a plain "TODO" inside a rule no longer does.
 - init: warns when the stack was not detected and AGENTS.md still has TODO lines.

@@ -58,7 +58,7 @@ Each line here comes from a real mistake.
 
 ## Skills
 
-40 skills in 9 categories. `init` installs the core four (marked ★). Add single skills or a whole category with `add`.
+42 skills in 11 categories. `init` installs the core four (marked ★). Add single skills or a whole category with `add`.
 
 ```bash
 npx @cybercris/harness-kit add security-check write-tests   # single skills
