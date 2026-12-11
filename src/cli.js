@@ -8,12 +8,12 @@ import { CATEGORIES, categoryOf } from './categories.js';
 const HELP = `harness-kit: rules, skills and prompts for AI coding agents
 
 Usage
-  npx harness-kit init [--tools claude,gemini,codex] [--skills core|all|a,b] [--force]
-  npx harness-kit add <skill|category...> install more skills (e.g. add frontend security)
-  npx harness-kit update [--force]        refresh installed skills (skips files you edited)
-  npx harness-kit list                    show skills and prompts
-  npx harness-kit prompt <name>           print a prompt, ready to paste
-  npx harness-kit check                   validate AGENTS.md and skills (exit 1 on problems)
+  npx @cybercris/harness-kit init [--tools claude,gemini,codex] [--skills core|all|a,b] [--force]
+  npx @cybercris/harness-kit add <skill|category...> install more skills (e.g. add frontend security)
+  npx @cybercris/harness-kit update [--force]        refresh installed skills (skips files you edited)
+  npx @cybercris/harness-kit list                    show skills and prompts
+  npx @cybercris/harness-kit prompt <name>           print a prompt, ready to paste
+  npx @cybercris/harness-kit check                   validate AGENTS.md and skills (exit 1 on problems)
 
 Options
   --tools   claude,gemini,codex (default: claude,gemini,codex)
@@ -55,7 +55,7 @@ export async function run(argv, cwd = process.cwd()) {
     res.created.forEach((f) => console.log(`  created  ${f}`));
     res.skills.written.forEach((f) => console.log(`  skill    ${f}`));
     [...res.skipped, ...res.skills.skipped.map((f) => `${f} (edited by you, kept)`)].forEach((f) => console.log(`  kept     ${f}`));
-    console.log('\nNext: open AGENTS.md, fix anything the detection got wrong, then run "npx harness-kit check".');
+    console.log('\nNext: open AGENTS.md, fix anything the detection got wrong, then run "npx @cybercris/harness-kit check".');
     return;
   }
 
@@ -80,7 +80,7 @@ export async function run(argv, cwd = process.cwd()) {
   }
 
   if (cmd === 'list') {
-    console.log('Skills (npx harness-kit add <name> or add <category>)');
+    console.log('Skills (npx @cybercris/harness-kit add <name> or add <category>)');
     const uncategorized = listSkills().filter((s) => !categoryOf(s));
     const groups = { ...CATEGORIES, ...(uncategorized.length ? { other: uncategorized } : {}) };
     for (const [category, names] of Object.entries(groups)) {
@@ -90,7 +90,7 @@ export async function run(argv, cwd = process.cwd()) {
         console.log(`    ${name.padEnd(26)} ${fm?.description ?? ''}`);
       }
     }
-    console.log('\nPrompts (npx harness-kit prompt <name>)');
+    console.log('\nPrompts (npx @cybercris/harness-kit prompt <name>)');
     for (const name of listPrompts()) console.log(`  ${name}`);
     return;
   }

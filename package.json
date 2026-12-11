@@ -1,5 +1,5 @@
 {
-  "name": "harness-kit",
+  "name": "@cybercris/harness-kit",
   "version": "0.2.0",
   "description": "A tiny, zero-dependency harness for AI coding agents: rules file, skills, prompts and a check script that work with Claude Code, Gemini CLI, Codex and anything that reads AGENTS.md.",
   "type": "module",

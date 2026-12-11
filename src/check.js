@@ -9,7 +9,7 @@ export function check(cwd) {
   const agents = readIfExists(path.join(cwd, 'AGENTS.md'));
 
   if (agents === null) {
-    problems.push('AGENTS.md not found. Run: npx harness-kit init');
+    problems.push('AGENTS.md not found. Run: npx @cybercris/harness-kit init');
   } else {
     const lines = agents.split('\n').length;
     if (lines > 200) problems.push(`AGENTS.md has ${lines} lines. Agents follow short files better: keep it under 200 (ideal: under 100).`);
