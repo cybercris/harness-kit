@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { PKG_ROOT, readIfExists, writeFile, listSkills, sha } from './fsutil.js';
 import { detectStack } from './detect.js';
+import { CATEGORIES } from './categories.js';
 
 export const TOOLS = {
   claude: { skillsDir: '.claude/skills', entry: 'CLAUDE.md' },
@@ -84,8 +85,13 @@ export function resolveSkills(arg) {
   const all = listSkills();
   if (!arg || arg === 'core') return ['plan-first', 'verify-before-done', 'rule-from-mistake', 'progress-log'];
   if (arg === 'all') return all;
-  const wanted = arg.split(',').map((s) => s.trim()).filter(Boolean);
+  // A category name (e.g. "frontend") expands to all of its skills.
+  const wanted = arg
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .flatMap((s) => CATEGORIES[s] ?? [s]);
   const bad = wanted.filter((s) => !all.includes(s));
   if (bad.length) throw new Error(`unknown skill(s): ${bad.join(', ')}. Run "harness-kit list".`);
-  return wanted;
+  return [...new Set(wanted)];
 }

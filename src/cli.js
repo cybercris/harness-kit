@@ -3,12 +3,13 @@ import fs from 'node:fs';
 import { PKG_ROOT, listSkills, listPrompts, parseFrontmatter } from './fsutil.js';
 import { init, installSkills, resolveSkills, TOOLS } from './init.js';
 import { check } from './check.js';
+import { CATEGORIES, categoryOf } from './categories.js';
 
 const HELP = `harness-kit: rules, skills and prompts for AI coding agents
 
 Usage
   npx harness-kit init [--tools claude,gemini,codex] [--skills core|all|a,b] [--force]
-  npx harness-kit add <skill...>          install more skills
+  npx harness-kit add <skill|category...> install more skills (e.g. add frontend security)
   npx harness-kit update [--force]        refresh installed skills (skips files you edited)
   npx harness-kit list                    show skills and prompts
   npx harness-kit prompt <name>           print a prompt, ready to paste
@@ -79,10 +80,15 @@ export async function run(argv, cwd = process.cwd()) {
   }
 
   if (cmd === 'list') {
-    console.log('Skills (npx harness-kit add <name>)');
-    for (const name of listSkills()) {
-      const fm = parseFrontmatter(fs.readFileSync(path.join(PKG_ROOT, 'skills', name, 'SKILL.md'), 'utf8'));
-      console.log(`  ${name.padEnd(22)} ${fm?.description ?? ''}`);
+    console.log('Skills (npx harness-kit add <name> or add <category>)');
+    const uncategorized = listSkills().filter((s) => !categoryOf(s));
+    const groups = { ...CATEGORIES, ...(uncategorized.length ? { other: uncategorized } : {}) };
+    for (const [category, names] of Object.entries(groups)) {
+      console.log(`\n  ${category}`);
+      for (const name of names) {
+        const fm = parseFrontmatter(fs.readFileSync(path.join(PKG_ROOT, 'skills', name, 'SKILL.md'), 'utf8'));
+        console.log(`    ${name.padEnd(26)} ${fm?.description ?? ''}`);
+      }
     }
     console.log('\nPrompts (npx harness-kit prompt <name>)');
     for (const name of listPrompts()) console.log(`  ${name}`);

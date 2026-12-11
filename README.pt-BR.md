@@ -34,15 +34,28 @@ PROGRESS.md                    log para a próxima sessão continuar de onde par
 
 ## Skills e prompts
 
-`npx harness-kit list` mostra tudo. Instale as quatro principais com `init` ou escolha mais com `add`:
+São 40 skills em 9 categorias e 27 prompts. `npx harness-kit list` mostra tudo. O `init` instala as quatro principais; com `add` você escolhe skills soltas ou uma categoria inteira:
 
 ```bash
-npx harness-kit init --skills all
-npx harness-kit add security-check write-tests
+npx harness-kit add security-check write-tests   # skills soltas
+npx harness-kit add frontend security            # categorias inteiras
+npx harness-kit init --skills all                # tudo
 npx harness-kit prompt fix-bug
 ```
 
-Skills: `plan-first`, `verify-before-done`, `rule-from-mistake`, `progress-log`, `debug-systematically`, `write-tests`, `safe-refactor`, `code-review`, `commit-and-pr`, `security-check`, `react-ts-conventions`.
+| Categoria | Skills |
+|---|---|
+| `workflow` | `plan-first`, `verify-before-done`, `rule-from-mistake`, `progress-log`, `task-breakdown`, `context-budget`, `docs-sync` |
+| `quality` | `debug-systematically`, `write-tests`, `characterization-tests`, `flaky-test-hunter`, `e2e-tests`, `safe-refactor`, `code-review`, `performance-profile`, `error-handling` |
+| `security` | `security-check`, `secrets-hygiene`, `dependency-audit`, `llm-app-guardrails` |
+| `git` | `commit-and-pr`, `resolve-merge-conflict`, `git-recovery`, `release-notes` |
+| `architecture` | `write-adr`, `api-design`, `database-migration`, `sql-review`, `observability` |
+| `frontend` | `react-ts-conventions`, `accessibility-audit`, `frontend-performance`, `css-layout-debug` |
+| `backend` | `node-backend-conventions`, `python-conventions` |
+| `devops` | `ci-pipeline`, `dockerfile-hardening` |
+| `ai` | `prompt-engineering`, `llm-evals`, `mcp-server` |
+
+Prompts: `new-feature`, `split-task`, `api-endpoint`, `db-migration`, `write-adr`, `explain-codebase`, `fix-bug`, `flaky-test`, `performance`, `refactor`, `remove-dead-code`, `tighten-types`, `upgrade-deps`, `write-tests`, `review`, `security-audit`, `accessibility-audit`, `dependency-audit`, `pr-description`, `release-notes`, `write-readme`, `add-observability`, `incident-postmortem`, `mcp-tool`, `llm-eval-set`, `rule-from-mistake`, `session-handoff`.
 
 ## Como o harness melhora
 

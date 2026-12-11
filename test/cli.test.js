@@ -8,6 +8,7 @@ import { check } from '../src/check.js';
 import { detectStack } from '../src/detect.js';
 import { listSkills, listPrompts, parseFrontmatter, PKG_ROOT } from '../src/fsutil.js';
 import { resolveSkills } from '../src/init.js';
+import { CATEGORIES } from '../src/categories.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'hk-'));
 const all = ['claude', 'gemini', 'codex'];
@@ -19,6 +20,8 @@ test('every skill has valid frontmatter matching its folder', () => {
     assert.ok(fm, `${name}: no frontmatter`);
     assert.equal(fm.name, name);
     assert.ok(fm.description.length >= 40, `${name}: description too short`);
+    // Real YAML parsers (used by Claude Code, Gemini CLI) reject ": " or " #" in plain scalars.
+    assert.doesNotMatch(fm.description, /: | #/, `${name}: description is not a valid plain YAML scalar`);
     assert.ok(text.split('\n').length <= 60, `${name}: over 60 lines`);
   }
 });
@@ -85,4 +88,15 @@ test('check fails when AGENTS.md is missing', () => {
 
 test('unknown skill is rejected', () => {
   assert.throws(() => resolveSkills('nope'), /unknown skill/);
+});
+
+test('every skill belongs to exactly one category', () => {
+  const listed = Object.values(CATEGORIES).flat();
+  assert.deepEqual([...listed].sort(), listSkills(), 'categories and skill folders differ');
+  assert.equal(new Set(listed).size, listed.length, 'a skill appears in two categories');
+});
+
+test('a category name expands to its skills, without duplicates', () => {
+  assert.deepEqual(resolveSkills('frontend'), CATEGORIES.frontend);
+  assert.deepEqual(resolveSkills('security,security-check'), CATEGORIES.security);
 });

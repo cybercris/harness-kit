@@ -56,27 +56,99 @@ Each line here comes from a real mistake.
 
 ## Skills
 
-Install the core four with `init`, or pick more with `add`.
+40 skills in 9 categories. `init` installs the core four (marked ★). Add single skills or a whole category with `add`.
+
+```bash
+npx harness-kit add security-check write-tests   # single skills
+npx harness-kit add frontend security            # whole categories
+npx harness-kit init --skills all                # everything
+npx harness-kit list
+```
+
+**Workflow** (`add workflow`)
 
 | Skill | Use it when |
 |---|---|
-| `plan-first` | The change is big or unclear. Plan, then wait for a yes. |
-| `verify-before-done` | Before any "done". Runs checks, reports evidence. |
-| `rule-from-mistake` | The agent repeated an error. Turns it into one rule. |
-| `progress-log` | End of session. Writes `PROGRESS.md`. |
+| `plan-first` ★ | The change is big or unclear. Plan, then wait for a yes. |
+| `verify-before-done` ★ | Before any "done". Runs checks, reports evidence. |
+| `rule-from-mistake` ★ | The agent repeated an error. Turns it into one rule. |
+| `progress-log` ★ | End of session. Writes `PROGRESS.md`. |
+| `task-breakdown` | A big or vague request. Splits it into vertical slices that each ship. |
+| `context-budget` | Long sessions. Keeps the context small so the agent stays accurate. |
+| `docs-sync` | Behavior, commands or config changed. Updates docs in the same change. |
+
+**Quality** (`add quality`)
+
+| Skill | Use it when |
+|---|---|
 | `debug-systematically` | Bug or failing test. Reproduce, hypothesize, test, fix. |
 | `write-tests` | New behavior. Tests that fail for the right reason. |
+| `characterization-tests` | Before touching legacy code. Pins today's behavior first. |
+| `flaky-test-hunter` | A test fails sometimes. Finds the nondeterminism, no retries. |
+| `e2e-tests` | Browser tests. Stable selectors, real flows, no sleeps. |
 | `safe-refactor` | Restructure without changing behavior. |
 | `code-review` | Review a diff. Bugs and security first, no style noise. |
-| `commit-and-pr` | Commit messages and PR descriptions. |
-| `security-check` | Code that touches input, auth, files, secrets, deps. |
-| `react-ts-conventions` | React + TypeScript work. |
+| `performance-profile` | Something is slow. Measure, fix the top cause, measure again. |
+| `error-handling` | Code that can fail. Handle once, at the right layer, with a next step. |
 
-```bash
-npx harness-kit init --skills all
-npx harness-kit add security-check write-tests
-npx harness-kit list
-```
+**Security** (`add security`)
+
+| Skill | Use it when |
+|---|---|
+| `security-check` | Code that touches input, auth, files, secrets, deps. |
+| `secrets-hygiene` | Keys and tokens. Keeps them out of code, logs and history; what to do after a leak. |
+| `dependency-audit` | Adding a package or fixing advisories. Needed, safe, maintained, pinned. |
+| `llm-app-guardrails` | Features that call an LLM. Prompt injection, output validation, cost, timeouts. |
+
+**Git and releases** (`add git`)
+
+| Skill | Use it when |
+|---|---|
+| `commit-and-pr` | Commit messages and PR descriptions. |
+| `resolve-merge-conflict` | A merge or rebase stops. Combine both intents, check for silent conflicts. |
+| `git-recovery` | Lost commits, wrong branch, bad merge. Recover without making it worse. |
+| `release-notes` | A release. Semver bump and notes users understand. |
+
+**Architecture and data** (`add architecture`)
+
+| Skill | Use it when |
+|---|---|
+| `write-adr` | A decision that is hard to reverse. One-page Architecture Decision Record. |
+| `api-design` | New or changed API. Errors, pagination, versioning, no breaking changes. |
+| `database-migration` | Schema or data changes. Zero-downtime, reversible, no long locks. |
+| `sql-review` | SQL or ORM queries. Injection, N+1, indexes, transactions. |
+| `observability` | Production features. Structured logs, metrics and traces that explain what happened. |
+
+**Frontend** (`add frontend`)
+
+| Skill | Use it when |
+|---|---|
+| `react-ts-conventions` | React + TypeScript work. |
+| `accessibility-audit` | UI work. WCAG 2.2 AA with concrete keyboard, name and contrast checks. |
+| `frontend-performance` | Slow pages. LCP, INP, CLS and bundle size, measured. |
+| `css-layout-debug` | Broken layout. Debug by inspection, not trial and error. |
+
+**Backend** (`add backend`)
+
+| Skill | Use it when |
+|---|---|
+| `node-backend-conventions` | Node or TypeScript APIs. Validation, auth, errors, config, shutdown. |
+| `python-conventions` | Python code. Typing, structure, errors, packaging, pytest. |
+
+**DevOps** (`add devops`)
+
+| Skill | Use it when |
+|---|---|
+| `ci-pipeline` | CI workflows. Fast, cached, least-privilege, required before merge. |
+| `dockerfile-hardening` | Containers. Small, pinned, multi-stage, non-root images. |
+
+**AI engineering** (`add ai`)
+
+| Skill | Use it when |
+|---|---|
+| `prompt-engineering` | Prompts for LLM features. Structured, testable, no invented data. |
+| `llm-evals` | Changing a prompt or model. Measure on a fixed set instead of one example. |
+| `mcp-server` | MCP servers and agent tools. Clear names, strict schemas, safe side effects. |
 
 Skills follow the open `SKILL.md` format: a folder with a `SKILL.md` that has `name` and `description` in the frontmatter. The agent reads the description and loads the skill when it fits.
 
@@ -88,14 +160,23 @@ Prompts for the work you repeat. Print one and paste it:
 npx harness-kit prompt fix-bug
 ```
 
-`new-feature`, `fix-bug`, `review`, `explain-codebase`, `write-tests`, `refactor`, `upgrade-deps`, `pr-description`, `rule-from-mistake`, `session-handoff`.
+27 prompts. Placeholders are in `[BRACKETS]`.
+
+| Area | Prompts |
+|---|---|
+| Plan and build | `new-feature`, `split-task`, `api-endpoint`, `db-migration`, `write-adr`, `explain-codebase` |
+| Fix and improve | `fix-bug`, `flaky-test`, `performance`, `refactor`, `remove-dead-code`, `tighten-types`, `upgrade-deps` |
+| Test and review | `write-tests`, `review`, `security-audit`, `accessibility-audit`, `dependency-audit` |
+| Ship and operate | `pr-description`, `release-notes`, `write-readme`, `add-observability`, `incident-postmortem` |
+| AI features | `mcp-tool`, `llm-eval-set` |
+| Harness upkeep | `rule-from-mistake`, `session-handoff` |
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `init` | Creates `AGENTS.md`, entry files, `PROGRESS.md` and skills. Never overwrites without `--force`. |
-| `add <skill...>` | Installs more skills. |
+| `add <skill or category...>` | Installs more skills, one by one or a whole category. |
 | `update` | Refreshes installed skills. Skips files you edited. |
 | `list` | Shows skills and prompts. |
 | `prompt <name>` | Prints a prompt. |
