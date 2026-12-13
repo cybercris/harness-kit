@@ -56,6 +56,8 @@ npx @cybercris/harness-kit prompt fix-bug
 | `backend` | `node-backend-conventions`, `python-conventions` |
 | `devops` | `ci-pipeline`, `dockerfile-hardening` |
 | `ai` | `prompt-engineering`, `llm-evals`, `mcp-server` |
+| `docs` | `always-make-beautiful-readme` |
+| `product` | `market-truth-check` |
 
 Prompts: `new-feature`, `split-task`, `api-endpoint`, `db-migration`, `write-adr`, `explain-codebase`, `fix-bug`, `flaky-test`, `performance`, `refactor`, `remove-dead-code`, `tighten-types`, `upgrade-deps`, `write-tests`, `review`, `security-audit`, `accessibility-audit`, `dependency-audit`, `pr-description`, `release-notes`, `write-readme`, `add-observability`, `incident-postmortem`, `mcp-tool`, `llm-eval-set`, `rule-from-mistake`, `session-handoff`.
 

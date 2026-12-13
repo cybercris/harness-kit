@@ -73,7 +73,7 @@ npx @cybercris/harness-kit list
 |---|---|
 | `plan-first` ★ | The change is big or unclear. Plan, then wait for a yes. |
 | `verify-before-done` ★ | Before any "done". Runs checks, reports evidence. |
-| `rule-from-mistake` ★ | The agent repeated an error. Turns it into one rule. |
+| `rule-from-mistake` ★ | The agent repeated an error. Turns it into one rule, or a blocking check if the rule already failed. |
 | `progress-log` ★ | End of session. Writes `PROGRESS.md`. |
 | `task-breakdown` | A big or vague request. Splits it into vertical slices that each ship. |
 | `context-budget` | Long sessions. Keeps the context small so the agent stays accurate. |
@@ -151,6 +151,18 @@ npx @cybercris/harness-kit list
 | `prompt-engineering` | Prompts for LLM features. Structured, testable, no invented data. |
 | `llm-evals` | Changing a prompt or model. Measure on a fixed set instead of one example. |
 | `mcp-server` | MCP servers and agent tools. Clear names, strict schemas, safe side effects. |
+
+**Docs** (`add docs`)
+
+| Skill | Use it when |
+|---|---|
+| `always-make-beautiful-readme` | A README or project intro. Proof before prose, plain human voice, checked before done. |
+
+**Product** (`add product`)
+
+| Skill | Use it when |
+|---|---|
+| `market-truth-check` | Before building something new. Tries to prove "nobody does this" false with real searches. |
 
 Skills follow the open `SKILL.md` format: a folder with a `SKILL.md` that has `name` and `description` in the frontmatter. The agent reads the description and loads the skill when it fits.
 
