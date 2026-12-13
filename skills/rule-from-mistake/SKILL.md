@@ -14,4 +14,11 @@ The harness gets better one mistake at a time.
 5. Add the line under "## Rules". Keep AGENTS.md under 100 lines: if it grows, move a topic into a skill.
 6. Show the diff and tell the user which rule was added.
 
+## When the rule was already there
+A written rule is a request. If it existed, was broken again and a machine can check it:
+1. Propose one check that blocks: a test, lint rule or CI step. Use a git hook only if none of these fits.
+2. Create it only after the user agrees.
+3. Show it failing once on the mistake, then passing.
+4. Shorten the rule to one line that names the check.
+
 Do not add rules for one-off situations or personal taste.

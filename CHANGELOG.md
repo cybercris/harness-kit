@@ -2,6 +2,7 @@
 
 ## Unreleased
 - New skills: `always-make-beautiful-readme` (docs) and `market-truth-check` (product, with a 0-10 score and an 8 cut-off).
+- `rule-from-mistake`: when an existing rule is broken again, propose a blocking check (test, lint or CI), created only with your OK. Idea prompted by Jarbas Gouveia's [rules-to-gates](https://github.com/jjgouveia/rules-to-gates).
 
 ## 0.2.1
 - check: only the template placeholders (`TODO: describe the stack`, `TODO: command that runs ...`) fail; a plain "TODO" inside a rule no longer does.
