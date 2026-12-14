@@ -36,7 +36,7 @@ PROGRESS.md                    log para a próxima sessão continuar de onde par
 
 ## Skills e prompts
 
-São 42 skills em 11 categorias e 27 prompts. `npx @cybercris/harness-kit list` mostra tudo. O `init` instala as quatro principais; com `add` você escolhe skills soltas ou uma categoria inteira:
+São 42 skills em 11 categorias e 32 prompts. `npx @cybercris/harness-kit list` mostra tudo. O `init` instala as quatro principais; com `add` você escolhe skills soltas ou uma categoria inteira:
 
 ```bash
 npx @cybercris/harness-kit add security-check write-tests   # skills soltas
@@ -59,7 +59,7 @@ npx @cybercris/harness-kit prompt fix-bug
 | `docs` | `always-make-beautiful-readme` |
 | `product` | `market-truth-check` |
 
-Prompts: `new-feature`, `split-task`, `api-endpoint`, `db-migration`, `write-adr`, `explain-codebase`, `fix-bug`, `flaky-test`, `performance`, `refactor`, `remove-dead-code`, `tighten-types`, `upgrade-deps`, `write-tests`, `review`, `security-audit`, `accessibility-audit`, `dependency-audit`, `pr-description`, `release-notes`, `write-readme`, `add-observability`, `incident-postmortem`, `mcp-tool`, `llm-eval-set`, `rule-from-mistake`, `session-handoff`.
+Prompts: `new-feature`, `split-task`, `api-endpoint`, `db-migration`, `write-adr`, `explain-codebase`, `fix-bug`, `flaky-test`, `performance`, `refactor`, `remove-dead-code`, `tighten-types`, `upgrade-deps`, `write-tests`, `review`, `security-audit`, `accessibility-audit`, `dependency-audit`, `pr-description`, `release-notes`, `write-readme`, `add-observability`, `incident-postmortem`, `mcp-tool`, `llm-eval-set`, `rule-from-mistake`, `session-handoff`, `stress-test-plan`, `decision-matrix`, `interview-me`, `learn-topic`, `tighten-text`.
 
 ## Como o harness melhora
 
@@ -75,6 +75,10 @@ Mantenha o `AGENTS.md` com menos de 100 linhas. Quando crescer, mova um assunto 
 Fora do kit, só linkados de propósito.
 
 - [i-have-adhd](https://github.com/ayghri/i-have-adhd), de Ayoub G. (MIT): um estilo de resposta pessoal, com a ação primeiro e passos numerados. Ele trata de como você lê, não de regra de projeto, então não vem no kit. Instale só para você: `claude plugin marketplace add ayghri/i-have-adhd` e depois `claude plugin install i-have-adhd@i-have-adhd`.
+
+## Skills externas
+
+[docs/external-skills.md](docs/external-skills.md) lista skills de terceiros que auditamos: licença, commit fixado e se adicionam hooks ou telemetria. Elas são referenciadas, não copiadas para o kit.
 
 ## Não incluído de propósito
 

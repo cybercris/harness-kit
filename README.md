@@ -174,11 +174,12 @@ Prompts for the work you repeat. Print one and paste it:
 npx @cybercris/harness-kit prompt fix-bug
 ```
 
-27 prompts. Placeholders are in `[BRACKETS]`.
+32 prompts. Placeholders are in `[BRACKETS]`.
 
 | Area | Prompts |
 |---|---|
 | Plan and build | `new-feature`, `split-task`, `api-endpoint`, `db-migration`, `write-adr`, `explain-codebase` |
+| Think and decide | `stress-test-plan`, `decision-matrix`, `interview-me`, `learn-topic`, `tighten-text` |
 | Fix and improve | `fix-bug`, `flaky-test`, `performance`, `refactor`, `remove-dead-code`, `tighten-types`, `upgrade-deps` |
 | Test and review | `write-tests`, `review`, `security-audit`, `accessibility-audit`, `dependency-audit` |
 | Ship and operate | `pr-description`, `release-notes`, `write-readme`, `add-observability`, `incident-postmortem` |
@@ -228,6 +229,10 @@ Tested by the author with Claude Code and Gemini CLI. Found something that does 
 Not part of this kit, linked on purpose.
 
 - [i-have-adhd](https://github.com/ayghri/i-have-adhd) by Ayoub G. (MIT): a personal output style that makes replies action-first with numbered steps. It is about how you read, not a project rule, so it is not bundled here. Install it for yourself: `claude plugin marketplace add ayghri/i-have-adhd`, then `claude plugin install i-have-adhd@i-have-adhd`.
+
+## External skills
+
+[docs/external-skills.md](docs/external-skills.md) lists third-party skills we audited: license, pinned commit, and whether they add hooks or telemetry. They are referenced, not bundled.
 
 ## Not included on purpose
 
