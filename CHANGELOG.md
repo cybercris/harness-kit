@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1
+Bug fixes found by testing the published 0.4.0.
+- Detection: `package.json` with a BOM is read; an unreadable one leaves TODO lines and says why; bun uses `bun run`; `packageManager` and the workspace lockfile are honored; Gradle without a wrapper uses `gradle`; a tooling-only `package.json` no longer hides Python or another language.
+- Safety: nothing is written through a link that leads outside the project.
+- `update` does not bring back deleted skills (a skills folder that is missing altogether is still restored). `add` uses the tools already set up. Files identical to the shipped ones are no longer called "edited by you".
+- A manifest with a BOM or without `files` works; a corrupt one is named before anything is written.
+- `check`: fewer false secret alarms and more real ones caught (`OPENAI_API_KEY=`, `*_PASSWORD`, `*_TOKEN`, quoted keys); line count no longer off by one; quoted and block frontmatter and linked skill folders work; `CLAUDE.md` and `GEMINI.md` need a real `@AGENTS.md` import.
+- CLI: stray arguments and unknown short flags are refused; `--option=value` works; `core` combines with other names; `init --tools codex` says no skills were installed.
+
 ## 0.4.0
 - **Breaking:** `init --force` is gone, because it deleted the rules you had written in `AGENTS.md`. To regenerate a file, delete it and run `init`.
 - `init` adds `@AGENTS.md` to an existing `CLAUDE.md` or `GEMINI.md`, keeping its content.

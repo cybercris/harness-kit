@@ -1,8 +1,11 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import { PKG_ROOT, readIfExists, writeFile, listSkills, sha, toLf } from './fsutil.js';
+import { PKG_ROOT, readIfExists, writeFile, listSkills, sha, toLf, stripBom, sameFile, leavesProject } from './fsutil.js';
 import { detectStack } from './detect.js';
 import { CATEGORIES } from './categories.js';
+
+/** A real import of the rules file, not just a mention of its name. */
+export const IMPORT = /@(\.\/)?AGENTS\.md/;
 
 export const TOOLS = {
   claude: { skillsDir: '.claude/skills', entry: 'CLAUDE.md' },
@@ -14,9 +17,53 @@ const MANIFEST = '.harness/manifest.json';
 
 /** Manifest keys always use "/", so a project can move between Windows and Linux. */
 export function readManifest(cwd) {
-  const raw = JSON.parse(readIfExists(path.join(cwd, MANIFEST)) || '{"files":{}}');
-  const files = Object.fromEntries(Object.entries(raw.files).map(([k, v]) => [k.replaceAll('\\', '/'), v]));
+  const text = readIfExists(path.join(cwd, MANIFEST));
+  const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+  let raw;
+  try {
+    raw = text?.trim() ? JSON.parse(stripBom(text)) : {};
+    if (!isObject(raw) || !isObject(raw.files ?? {})) throw new Error('wrong shape');
+  } catch {
+    throw new Error(`${MANIFEST} is not valid JSON with a "files" object. Fix it or delete it, then run again.`);
+  }
+  const files = Object.fromEntries(Object.entries(raw.files ?? {}).map(([k, v]) => [k.replaceAll('\\', '/'), v]));
   return { ...raw, files };
+}
+
+function writeManifest(cwd, manifest) {
+  refuseOutsideManifest(cwd);
+  writeFile(path.join(cwd, MANIFEST), JSON.stringify(manifest, null, 2) + '\n');
+}
+
+function refuseOutsideManifest(cwd) {
+  if (leavesProject(cwd, MANIFEST)) throw new Error(`${MANIFEST} points outside the project.`);
+}
+
+/**
+ * Drops skills the user deleted, so update does not bring them back.
+ * A tool whose whole skills folder is absent (fresh clone, ignored by git) is left to be restored.
+ */
+export function forgetDeleted(cwd) {
+  const manifest = readManifest(cwd);
+  const present = Object.values(TOOLS)
+    .map((t) => t.skillsDir)
+    .filter((dir) => dir && fs.existsSync(path.join(cwd, dir)));
+  const gone = Object.keys(manifest.files).filter(
+    (k) => present.some((dir) => k.startsWith(`${dir}/`)) && !fs.existsSync(path.join(cwd, k)),
+  );
+  if (!gone.length) return;
+  gone.forEach((k) => delete manifest.files[k]);
+  writeManifest(cwd, manifest);
+}
+
+/** The tools already set up here; all of them in a folder that has none yet. */
+export function installedTools(cwd) {
+  const keys = Object.keys(readManifest(cwd).files);
+  const withSkills = Object.keys(TOOLS).filter((t) => TOOLS[t].skillsDir);
+  const listed = withSkills.filter((t) => keys.some((k) => k.startsWith(`${TOOLS[t].skillsDir}/`)));
+  if (listed.length) return listed;
+  const entries = withSkills.filter((t) => fs.existsSync(path.join(cwd, TOOLS[t].entry)));
+  return entries.length ? entries : Object.keys(TOOLS);
 }
 
 /** Skill names the manifest lists for one tool, limited to skills this version still ships. */
@@ -45,9 +92,9 @@ function renderAgentsMd(cwd) {
 }
 
 export function installSkills({ cwd, tools, skills, force }) {
-  const manifestPath = path.join(cwd, MANIFEST);
   const manifest = readManifest(cwd);
-  const report = { written: [], skipped: [], unchanged: [] };
+  refuseOutsideManifest(cwd);
+  const report = { written: [], skipped: [], unchanged: [], outside: [] };
   for (const tool of tools) {
     const dir = TOOLS[tool].skillsDir;
     if (!dir) continue;
@@ -55,16 +102,20 @@ export function installSkills({ cwd, tools, skills, force }) {
       const src = fs.readFileSync(path.join(PKG_ROOT, 'skills', name, 'SKILL.md'), 'utf8');
       const rel = path.posix.join(dir, name, 'SKILL.md');
       const dest = path.join(cwd, rel);
+      if (leavesProject(cwd, rel)) {
+        report.outside.push(rel);
+        continue;
+      }
       const current = readIfExists(dest);
       const known = manifest.files[rel];
       const untouched = current !== null && known && (sha(current) === known || sha(toLf(current)) === known);
-      if (current !== null && !untouched && !force) {
-        report.skipped.push(rel);
-        continue;
-      }
       if (current !== null && toLf(current) === toLf(src)) {
         manifest.files[rel] = sha(toLf(src));
         report.unchanged.push(rel);
+        continue;
+      }
+      if (current !== null && !untouched && !force) {
+        report.skipped.push(rel);
         continue;
       }
       writeFile(dest, src);
@@ -72,36 +123,41 @@ export function installSkills({ cwd, tools, skills, force }) {
       report.written.push(rel);
     }
   }
-  writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  writeManifest(cwd, manifest);
   return report;
 }
 
-/** True when both paths are the same file on disk (symlink or hard link). */
-function sameFile(a, b) {
-  const x = fs.statSync(a);
-  const y = fs.statSync(b);
-  return x.ino !== 0 && x.ino === y.ino && x.dev === y.dev;
-}
+const OUTSIDE = 'points outside the project, left alone';
 
 /** Never overwrites user text: creates what is missing and appends the import where needed. */
 export function init({ cwd, tools, skills }) {
-  const out = { created: [], updated: [], skipped: [], skills: null };
+  const out = { created: [], updated: [], skipped: [], skills: null, unreadablePackage: false };
+  // A broken or redirected manifest must fail before anything is written.
+  readManifest(cwd);
+  refuseOutsideManifest(cwd);
   const agents = path.join(cwd, 'AGENTS.md');
-  if (readIfExists(agents) === null) {
+  if (leavesProject(cwd, 'AGENTS.md')) {
+    out.skipped.push(`AGENTS.md (${OUTSIDE})`);
+  } else if (readIfExists(agents) === null) {
     writeFile(agents, renderAgentsMd(cwd));
     out.created.push('AGENTS.md');
+    out.unreadablePackage = Boolean(detectStack(cwd).unreadable);
   } else {
     out.skipped.push('AGENTS.md (already exists)');
   }
   for (const tool of tools) {
     const entry = TOOLS[tool].entry;
     if (!entry) continue;
+    if (leavesProject(cwd, entry)) {
+      out.skipped.push(`${entry} (${OUTSIDE})`);
+      continue;
+    }
     const file = path.join(cwd, entry);
     const text = readIfExists(file);
     if (text === null) {
       writeFile(file, `@AGENTS.md\n`);
       out.created.push(entry);
-    } else if (!/@(\.\/)?AGENTS\.md/.test(text) && !sameFile(file, agents)) {
+    } else if (!IMPORT.test(text) && !sameFile(file, agents)) {
       const eol = text.includes('\r\n') ? '\r\n' : '\n';
       writeFile(file, `${text.replace(/\s*$/, '')}${eol}${eol}@AGENTS.md${eol}`);
       out.updated.push(`${entry} (added @AGENTS.md)`);
@@ -110,7 +166,7 @@ export function init({ cwd, tools, skills }) {
     }
   }
   const progress = path.join(cwd, 'PROGRESS.md');
-  if (readIfExists(progress) === null) {
+  if (!leavesProject(cwd, 'PROGRESS.md') && readIfExists(progress) === null) {
     writeFile(progress, fs.readFileSync(path.join(PKG_ROOT, 'templates', 'PROGRESS.md'), 'utf8'));
     out.created.push('PROGRESS.md');
   }
@@ -118,16 +174,18 @@ export function init({ cwd, tools, skills }) {
   return out;
 }
 
+export const CORE = ['plan-first', 'verify-before-done', 'rule-from-mistake', 'progress-log'];
+
 export function resolveSkills(arg) {
   const all = listSkills();
-  if (!arg || arg === 'core') return ['plan-first', 'verify-before-done', 'rule-from-mistake', 'progress-log'];
-  if (arg === 'all') return all;
+  if (!arg) return [...CORE];
+  const groups = { ...CATEGORIES, core: CORE, all };
   // A category name (e.g. "frontend") expands to all of its skills.
   const wanted = arg
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
-    .flatMap((s) => CATEGORIES[s] ?? [s]);
+    .flatMap((s) => (Object.hasOwn(groups, s) ? groups[s] : [s]));
   const bad = wanted.filter((s) => !all.includes(s));
   if (bad.length) throw new Error(`unknown skill(s): ${bad.join(', ')}. Run "harness-kit list".`);
   return [...new Set(wanted)];

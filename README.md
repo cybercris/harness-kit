@@ -192,7 +192,7 @@ npx @cybercris/harness-kit prompt fix-bug
 |---|---|
 | `init` | Creates `AGENTS.md`, entry files, `PROGRESS.md` and skills. Never overwrites your files; adds `@AGENTS.md` to an existing `CLAUDE.md` or `GEMINI.md`. |
 | `add <skill or category...>` | Installs more skills, one by one or a whole category. |
-| `update` | Refreshes installed skills. Skips files you edited. |
+| `update` | Refreshes installed skills. Skips files you edited and does not bring back skills you deleted. |
 | `list` | Shows skills and prompts. |
 | `prompt <name>` | Prints a prompt. |
 | `check` | Validates the harness. Exit code 1 on problems, so it works in CI. |
@@ -236,7 +236,7 @@ Not part of this kit, linked on purpose.
 
 ## Not included on purpose
 
-No company-specific rules, no secrets, no telemetry, no network calls. The CLI only reads your project files and writes the files listed above.
+No company-specific rules, no secrets, no telemetry, no network calls. The CLI only reads your project files and writes the files listed above, plus `.harness/manifest.json`, which records what it installed. It does not write through links that lead outside the project.
 
 ## Contributing
 
