@@ -3,22 +3,24 @@ import fs from 'node:fs';
 import { PKG_ROOT, listSkills, listPrompts, parseFrontmatter, readIfExists } from './fsutil.js';
 import { init, installSkills, installedSkills, installedTools, forgetDeleted, resolveSkills, TOOLS } from './init.js';
 import { check, TODO_MARKER } from './check.js';
+import { verifyCommands } from './verify.js';
 import { CATEGORIES, categoryOf } from './categories.js';
 
 const HELP = `harness-kit: rules, skills and prompts for AI coding agents
 
 Usage
-  npx @cybercris/harness-kit init [--tools claude,gemini,codex] [--skills core|all|a,b]
+  npx @cybercris/harness-kit init [--tools claude,gemini,antigravity,codex] [--skills core|all|a,b]
   npx @cybercris/harness-kit add <skill|category...> install more skills (e.g. add frontend security)
   npx @cybercris/harness-kit update [--force]        refresh installed skills (skips files you edited)
   npx @cybercris/harness-kit list                    show skills and prompts
   npx @cybercris/harness-kit prompt <name>           print a prompt, ready to paste
-  npx @cybercris/harness-kit check                   validate AGENTS.md and skills (exit 1 on problems)
+  npx @cybercris/harness-kit check [--run]           validate AGENTS.md and skills (exit 1 on problems)
 
 Options
-  --tools   claude,gemini,codex (default: claude,gemini,codex)
+  --tools   claude,gemini,antigravity,codex (default: all four)
   --skills  core (default), all, or a comma list
   --force   (add, update) overwrite skill files you edited
+  --run     (check) also run the Test, Lint and Typecheck commands of AGENTS.md and report what happens
 `;
 
 function parseArgs(argv) {
@@ -26,6 +28,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const [a, inline] = argv[i].startsWith('--') ? argv[i].split(/=(.*)/s) : [argv[i]];
     if (a === '--force' && inline === undefined) opts.force = true;
+    else if (a === '--run' && inline === undefined) opts.run = true;
     else if (a === '--tools' || a === '--skills') {
       const value = inline ?? argv[++i];
       if (!value || value.startsWith('--') || !value.split(',').some((v) => v.trim())) {
@@ -46,7 +49,7 @@ function requireSkillsFolder(tools) {
 }
 
 function parseTools(arg) {
-  const tools = (arg || 'claude,gemini,codex').split(',').map((s) => s.trim()).filter(Boolean);
+  const tools = (arg || 'claude,gemini,antigravity,codex').split(',').map((s) => s.trim()).filter(Boolean);
   const bad = tools.filter((t) => !TOOLS[t]);
   if (bad.length) throw new Error(`unknown tool(s): ${bad.join(', ')}. Use: ${Object.keys(TOOLS).join(', ')}`);
   return tools;
@@ -59,6 +62,7 @@ export async function run(argv, cwd = process.cwd()) {
     console.log(HELP);
     return;
   }
+  if (opts.run && cmd !== 'check') throw new Error('--run is only for "check". See "harness-kit --help".');
 
   const extra = { init: 0, update: 0, list: 0, check: 0, prompt: 1 }[cmd];
   // "." is this folder, which is where every command works anyway.
@@ -141,6 +145,12 @@ export async function run(argv, cwd = process.cwd()) {
 
   if (cmd === 'check') {
     const { problems, warnings } = check(cwd);
+    if (opts.run) {
+      const verified = verifyCommands(cwd);
+      verified.ran.forEach((r) => console.log(`  ran      ${r.label}: ${r.command} (${r.seconds}s)`));
+      problems.push(...verified.problems);
+      warnings.push(...verified.warnings);
+    }
     warnings.forEach((w) => console.log(`  warn     ${w}`));
     problems.forEach((p) => console.log(`  problem  ${p}`));
     if (!problems.length) console.log(warnings.length ? '\nOK, with warnings.' : 'OK. Harness looks healthy.');

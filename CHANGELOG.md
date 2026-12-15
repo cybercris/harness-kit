@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+- `check` warns when `CLAUDE.md` or `GEMINI.md` carry 5 or more lines of their own next to `@AGENTS.md`: tools other than Claude never see them.
+- New `antigravity` target: `init --tools antigravity` installs skills in `.agents/skills`, the only folder Antigravity reads. It is part of the default tools; `gemini` stays for the legacy CLI. `check` validates `.agents/skills` too.
+- New `check --run`: runs the Test, Lint and Typecheck commands from `AGENTS.md` (no shell, 2-minute limit) and reports pass, red suite or cannot start. Shell syntax is skipped, and `pnpm`, `yarn`, `mvn` and `gradle` are skipped on Windows.
+- README says what was measured: the rules file and handoff changed agent behavior in our test, the skills did not. The `AGENTS.md` template is unchanged on purpose, because it is exactly what that test measured.
+
 ## 0.4.1
 Bug fixes found by testing the published 0.4.0.
 - Detection: `package.json` with a BOM is read; an unreadable one leaves TODO lines and says why; bun uses `bun run`; `packageManager` and the workspace lockfile are honored; Gradle without a wrapper uses `gradle`; a tooling-only `package.json` no longer hides Python or another language.

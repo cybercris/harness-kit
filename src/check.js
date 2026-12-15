@@ -31,6 +31,13 @@ const hasSecret = (text) =>
   assigns(text, PLAIN, (rest) => /^\S{8}/.test(rest)) ||
   assigns(text, NAMED, (rest) => looksLikeKey(/^["'`]?([^\s"'`,;]*)/.exec(rest)[1]));
 
+/** A few tool-specific lines are normal; this many means shared rules are hiding in a file only one tool reads. */
+const OWN_LINES_WARN = 5;
+
+/** Lines of real text: no blanks, no headings, not the import itself. */
+const ownLines = (text) =>
+  text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^#{1,6}(\s|$)/.test(l) && !IMPORT.test(l)).length;
+
 /** stat follows links; null for a missing path or a broken link. */
 function statOrNull(file) {
   try {
@@ -87,12 +94,17 @@ export function check(cwd) {
   for (const entry of ['CLAUDE.md', 'GEMINI.md']) {
     const file = path.join(cwd, entry);
     const text = readIfExists(file);
-    if (text !== null && !IMPORT.test(text) && !sameFile(file, path.join(cwd, 'AGENTS.md'))) {
+    if (text === null || sameFile(file, path.join(cwd, 'AGENTS.md'))) continue;
+    if (!IMPORT.test(text)) {
       warnings.push(`${entry} does not point to AGENTS.md. Two rule files drift apart: import it with "@AGENTS.md".`);
+    } else if (ownLines(text) >= OWN_LINES_WARN) {
+      warnings.push(
+        `${entry} has ${ownLines(text)} lines of its own next to the import. Codex, Cursor, Antigravity and other tools read only AGENTS.md and never see them. Move the shared rules into AGENTS.md and keep here only what is specific to this tool.`,
+      );
     }
   }
 
-  for (const dir of ['.claude/skills', '.gemini/skills']) checkSkills(cwd, dir, problems, warnings);
+  for (const dir of ['.claude/skills', '.gemini/skills', '.agents/skills']) checkSkills(cwd, dir, problems, warnings);
 
   if (readIfExists(path.join(cwd, 'PROGRESS.md')) === null) warnings.push('PROGRESS.md not found: the next session starts with no memory of this one.');
   return { problems, warnings };
