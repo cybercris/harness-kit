@@ -1,7 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import { PKG_ROOT, listSkills, listPrompts, parseFrontmatter } from './fsutil.js';
-import { init, installSkills, installedSkills, resolveSkills, TOOLS } from './init.js';
+import { PKG_ROOT, listSkills, listPrompts, parseFrontmatter, readIfExists } from './fsutil.js';
+import { init, installSkills, installedSkills, installedTools, forgetDeleted, resolveSkills, TOOLS } from './init.js';
 import { check, TODO_MARKER } from './check.js';
 import { CATEGORIES, categoryOf } from './categories.js';
 
@@ -24,15 +24,16 @@ Options
 function parseArgs(argv) {
   const opts = { _: [] };
   for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--force') opts.force = true;
+    const [a, inline] = argv[i].startsWith('--') ? argv[i].split(/=(.*)/s) : [argv[i]];
+    if (a === '--force' && inline === undefined) opts.force = true;
     else if (a === '--tools' || a === '--skills') {
-      const value = argv[++i];
-      if (!value || value.startsWith('--')) throw new Error(`${a} needs a value. See "harness-kit --help".`);
+      const value = inline ?? argv[++i];
+      if (!value || value.startsWith('--') || !value.split(',').some((v) => v.trim())) {
+        throw new Error(`${a} needs a value. See "harness-kit --help".`);
+      }
       opts[a.slice(2)] = value;
-    }
-    else if (a === '-h' || a === '--help') opts.help = true;
-    else if (a.startsWith('--')) throw new Error(`unknown option ${a}`);
+    } else if (a === '-h' || a === '--help') opts.help = true;
+    else if (a.startsWith('-') && a.length > 1) throw new Error(`unknown option ${argv[i]}`);
     else opts._.push(a);
   }
   return opts;
@@ -59,16 +60,28 @@ export async function run(argv, cwd = process.cwd()) {
     return;
   }
 
+  const extra = { init: 0, update: 0, list: 0, check: 0, prompt: 1 }[cmd];
+  // "." is this folder, which is where every command works anyway.
+  const args = extra === 0 ? rest.filter((a) => a !== '.') : rest;
+  if (args.length > extra) throw new Error(`unexpected argument "${args[extra]}". See "harness-kit --help".`);
+
   if (cmd === 'init') {
     if (opts.force) {
       throw new Error('init never overwrites your files. To regenerate one, delete it, then run init. For skills, use "update --force".');
     }
-    const res = init({ cwd, tools: parseTools(opts.tools), skills: resolveSkills(opts.skills) });
+    const tools = parseTools(opts.tools);
+    const res = init({ cwd, tools, skills: resolveSkills(opts.skills) });
     res.created.forEach((f) => console.log(`  created  ${f}`));
     res.updated.forEach((f) => console.log(`  updated  ${f}`));
     res.skills.written.forEach((f) => console.log(`  skill    ${f}`));
-    [...res.skipped, ...res.skills.skipped.map((f) => `${f} (edited by you, kept)`)].forEach((f) => console.log(`  kept     ${f}`));
-    const agentsText = fs.readFileSync(path.join(cwd, 'AGENTS.md'), 'utf8');
+    [
+      ...res.skipped,
+      ...res.skills.skipped.map((f) => `${f} (edited by you, kept)`),
+      ...res.skills.outside.map((f) => `${f} (points outside the project, left alone)`),
+    ].forEach((f) => console.log(`  kept     ${f}`));
+    if (tools.every((t) => !TOOLS[t].skillsDir)) console.log('\nNo skills installed: codex reads AGENTS.md directly and has no skills folder.');
+    if (res.unreadablePackage) console.log('\npackage.json could not be read (not a valid JSON object). Fill in the commands in AGENTS.md.');
+    const agentsText = readIfExists(path.join(cwd, 'AGENTS.md')) ?? '';
     if (TODO_MARKER.test(agentsText)) console.log('\nAGENTS.md has TODO lines (stack or commands not detected). Fill them in before running check.');
     console.log('\nNext: open AGENTS.md, fix anything the detection got wrong, then run "npx @cybercris/harness-kit check".');
     return;
@@ -77,10 +90,11 @@ export async function run(argv, cwd = process.cwd()) {
   if (cmd === 'add') {
     if (!rest.length) throw new Error('usage: harness-kit add <skill...>');
     const skills = resolveSkills(rest.join(','));
-    const tools = parseTools(opts.tools);
+    const tools = opts.tools ? parseTools(opts.tools) : installedTools(cwd);
     requireSkillsFolder(tools);
     const res = installSkills({ cwd, tools, skills, force: opts.force });
     res.written.forEach((f) => console.log(`  skill    ${f}`));
+    res.outside.forEach((f) => console.log(`  kept     ${f} (points outside the project, left alone)`));
     res.skipped.forEach((f) => console.log(`  kept     ${f} (edited by you, use --force)`));
     return;
   }
@@ -90,11 +104,13 @@ export async function run(argv, cwd = process.cwd()) {
     if (!fs.existsSync(manifest)) throw new Error('no .harness/manifest.json here. Run "harness-kit init" first.');
     const tools = parseTools(opts.tools);
     requireSkillsFolder(tools);
+    forgetDeleted(cwd);
     for (const tool of tools) {
       const skills = installedSkills(cwd, tool);
       if (!skills.length) continue;
       const res = installSkills({ cwd, tools: [tool], skills, force: opts.force });
       res.written.forEach((f) => console.log(`  updated  ${f}`));
+      res.outside.forEach((f) => console.log(`  kept     ${f} (points outside the project, left alone)`));
       res.skipped.forEach((f) => console.log(`  kept     ${f} (edited by you, use --force)`));
     }
     return;
