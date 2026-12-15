@@ -11,6 +11,7 @@ export const TOOLS = {
   claude: { skillsDir: '.claude/skills', entry: 'CLAUDE.md' },
   gemini: { skillsDir: '.gemini/skills', entry: 'GEMINI.md' },
   codex: { skillsDir: null, entry: null }, // Codex reads AGENTS.md directly
+  antigravity: { skillsDir: '.agents/skills', entry: null }, // reads AGENTS.md; skills only from .agents/skills, never .gemini/skills
 };
 
 const MANIFEST = '.harness/manifest.json';

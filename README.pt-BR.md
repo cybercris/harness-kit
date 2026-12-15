@@ -1,8 +1,10 @@
 # harness-kit
 
-**Mesmo modelo, resultado bem diferente. A diferença está no harness.**
+**Seu agente mantém o que vocês combinaram, de uma sessão para a outra.**
 
-O `harness-kit` dá ao seu agente de IA o que fica em volta do modelo e decide se ele entrega código que funciona: um arquivo de regras curto, skills reutilizáveis, prompts prontos e um script que confere a configuração. Zero dependências. Funciona com Claude Code, Gemini CLI, Codex e qualquer ferramenta que leia `AGENTS.md`.
+O `harness-kit` prepara os arquivos em volta do seu agente de IA: um `AGENTS.md` curto com seus comandos e regras reais, um `PROGRESS.md` de passagem de turno, skills e prompts opcionais e um `check` que pega configuração quebrada. Zero dependências. Funciona com Claude Code, Antigravity, Codex, Cursor, Copilot e qualquer ferramenta que leia `AGENTS.md`.
+
+**O que medimos** (um projeto sintético, 3 sessões seguidas, testes escondidos; amostra pequena, leia como indício): sem o kit, o agente fez a tarefa combinada no fim da sessão 1 em 0 de 6 execuções do Claude e seguiu a regra do CHANGELOG em 1 de 6. Só com `AGENTS.md`, os dois foram 6 de 6. No Antigravity o padrão foi igual (0/3 contra 3/3). A correção do código foi idêntica em todos os grupos. As skills não acrescentaram nada mensurável: o Claude leu uma em seis execuções. O valor está no arquivo de regras e na passagem de turno, não na quantidade de skills. Codex, Cursor e DeepSeek não foram testados.
 
 > Agente = modelo + harness. O modelo é o Claude, GPT, Gemini ou DeepSeek. O harness é tudo em volta: instruções, contexto, ferramentas, regras, memória e a checagem do resultado.
 
@@ -23,7 +25,8 @@ AGENTS.md                      regras + comandos + definição de pronto
 CLAUDE.md, GEMINI.md           uma linha cada: @AGENTS.md
 PROGRESS.md                    log para a próxima sessão continuar de onde parou
 .claude/skills/<nome>/SKILL.md skills para o Claude Code
-.gemini/skills/<nome>/SKILL.md as mesmas skills para o Gemini CLI
+.gemini/skills/<nome>/SKILL.md as mesmas skills para o Gemini CLI (legado)
+.agents/skills/<nome>/SKILL.md as mesmas skills para o Antigravity
 ```
 
 ## As 5 peças
@@ -95,3 +98,9 @@ Feito por [Cristiano Soares](https://www.linkedin.com/in/cybercris/). Se ajudou,
 ## Licença
 
 MIT
+
+## Novo na 0.4.2
+
+- `check` avisa quando `CLAUDE.md` ou `GEMINI.md` têm 5 ou mais linhas próprias ao lado do `@AGENTS.md`: Codex, Cursor e Antigravity não leem esses arquivos.
+- `init --tools antigravity` instala as skills em `.agents/skills`, a única pasta que o Antigravity lê.
+- `check --run` roda os comandos Test, Lint e Typecheck do `AGENTS.md` (sem shell, limite de 2 minutos) e diz se passou, se a suíte está vermelha ou se não deu para iniciar. Comandos com `&&`, `;` ou pipe são pulados; no Windows, `pnpm`, `yarn`, `mvn` e `gradle` também.

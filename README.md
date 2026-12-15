@@ -1,8 +1,10 @@
 # harness-kit
 
-**Same model, better results. The difference is the harness.**
+**Your agent keeps what you agreed on, across sessions.**
 
-`harness-kit` gives your AI coding agent the things around the model that decide whether it ships working code: a short rules file, reusable skills, ready prompts, and a script that checks the setup. Zero dependencies. Works with Claude Code, Gemini CLI, Codex and anything that reads `AGENTS.md`.
+`harness-kit` sets up the files around your AI coding agent: a short `AGENTS.md` with your real commands and rules, a `PROGRESS.md` handoff log, optional skills and prompts, and a `check` that catches a broken setup. Zero dependencies. Works with Claude Code, Antigravity, Codex, Cursor, Copilot and anything that reads `AGENTS.md`.
+
+**What we measured** (one synthetic project, 3 consecutive sessions, hidden tests; small samples, so read it as a hint): with no kit, the agent did the follow-up agreed at the end of session 1 in 0 of 6 Claude runs and followed a CHANGELOG rule in 1 of 6. With only `AGENTS.md`, both were 6 of 6. Antigravity gave the same pattern (0/3 against 3/3). Code correctness was identical in every arm. The skills added nothing we could measure: Claude read one in six runs. The value is the rules file and the handoff, not the skill count. Codex, Cursor and DeepSeek were not tested.
 
 > Agent = Model + Harness. The model is Claude, GPT, Gemini or DeepSeek. The harness is everything else: instructions, context, tools, rules, memory and the check of the result.
 
@@ -23,7 +25,8 @@ AGENTS.md                      rules + commands + definition of done (source of 
 CLAUDE.md, GEMINI.md           one line each: @AGENTS.md  (no drift between tools)
 PROGRESS.md                    log so the next session starts where this one stopped
 .claude/skills/<name>/SKILL.md reusable skills for Claude Code
-.gemini/skills/<name>/SKILL.md the same skills for Gemini CLI
+.gemini/skills/<name>/SKILL.md the same skills for Gemini CLI (legacy)
+.agents/skills/<name>/SKILL.md the same skills for Antigravity
 ```
 
 The generated `AGENTS.md` is short on purpose:
@@ -195,9 +198,13 @@ npx @cybercris/harness-kit prompt fix-bug
 | `update` | Refreshes installed skills. Skips files you edited and does not bring back skills you deleted. |
 | `list` | Shows skills and prompts. |
 | `prompt <name>` | Prints a prompt. |
-| `check` | Validates the harness. Exit code 1 on problems, so it works in CI. |
+| `check [--run]` | Validates the harness. Exit code 1 on problems, so it works in CI. With `--run` it also runs the Test, Lint and Typecheck commands from `AGENTS.md`. |
 
 `check` fails when `AGENTS.md` is missing, has leftover `TODO`, has no definition of done, is too long, looks like it contains a secret, or when a skill has broken frontmatter.
+
+`check` also warns when `CLAUDE.md` or `GEMINI.md` hold 5 or more lines of their own next to the import: Codex, Cursor and Antigravity never read them, so those rules belong in `AGENTS.md`.
+
+`check --run` runs each command once without a shell, with a 2-minute limit, and tells you whether it passed, failed (an agent could not tell its own breakage from a red suite) or could not start. Commands with shell syntax (`&&`, `;`, pipes) are skipped, not run. On Windows, `pnpm`, `yarn`, `mvn` and `gradle` are skipped because they need a shell there; `npm` and `npx` work.
 
 Use it in CI:
 
@@ -219,10 +226,11 @@ Keep `AGENTS.md` under 100 lines. When it grows, move a topic into a skill. More
 | Tool | Rules | Skills |
 |---|---|---|
 | Claude Code | `CLAUDE.md` imports `AGENTS.md` | `.claude/skills` |
-| Gemini CLI | `GEMINI.md` imports `AGENTS.md` | `.gemini/skills` |
-| Codex and others | reads `AGENTS.md` directly | copy from `skills/` as needed |
+| Antigravity | reads `AGENTS.md` directly | `.agents/skills` (it does not read `.gemini/skills`) |
+| Gemini CLI (legacy) | `GEMINI.md` imports `AGENTS.md` | `.gemini/skills` |
+| Codex, Cursor, Copilot and others | reads `AGENTS.md` directly | copy from `skills/` as needed |
 
-Tested by the author with Claude Code and Gemini CLI. Found something that does not work in your tool? Open an issue.
+Tested by the author with Claude Code and Antigravity. Gemini CLI stopped serving free and Pro users in June 2026, so it is kept only for people who still run it. Found something that does not work in your tool? Open an issue.
 
 ## Recommended companions
 
