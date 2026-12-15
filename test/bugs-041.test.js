@@ -378,3 +378,13 @@ test('a manifest whose "files" is not an object is named', async () => {
     assert.ok(!has(d, 'AGENTS.md'));
   }
 });
+
+test('add after a codex-only init does not set up other tools', async () => {
+  const d = tmp();
+  await cli(['init', '--tools', 'codex'], d);
+  await assert.rejects(cli(['add', 'write-tests'], d), /no skills folder/);
+  assert.ok(!has(d, '.claude') && !has(d, '.gemini'));
+  await cli(['init', '--tools', 'claude'], d);
+  await cli(['add', 'write-tests'], d);
+  assert.ok(has(d, '.claude/skills/write-tests/SKILL.md') && !has(d, '.gemini'));
+});

@@ -58,7 +58,13 @@ export function forgetDeleted(cwd) {
 
 /** The tools already set up here; all of them in a folder that has none yet. */
 export function installedTools(cwd) {
-  const keys = Object.keys(readManifest(cwd).files);
+  const manifest = readManifest(cwd);
+  if (Array.isArray(manifest.tools)) {
+    const chosen = manifest.tools.filter((t) => Object.hasOwn(TOOLS, t));
+    if (chosen.length) return chosen;
+  }
+  // Projects set up before the choice was recorded.
+  const keys = Object.keys(manifest.files);
   const withSkills = Object.keys(TOOLS).filter((t) => TOOLS[t].skillsDir);
   const listed = withSkills.filter((t) => keys.some((k) => k.startsWith(`${TOOLS[t].skillsDir}/`)));
   if (listed.length) return listed;
@@ -91,7 +97,7 @@ function renderAgentsMd(cwd) {
     .replace('{{BUILD}}', cmd(s.build, '(none)'));
 }
 
-export function installSkills({ cwd, tools, skills, force }) {
+export function installSkills({ cwd, tools, skills, force, record = false }) {
   const manifest = readManifest(cwd);
   refuseOutsideManifest(cwd);
   const report = { written: [], skipped: [], unchanged: [], outside: [] };
@@ -123,6 +129,8 @@ export function installSkills({ cwd, tools, skills, force }) {
       report.written.push(rel);
     }
   }
+  // "init" records the chosen tools; adding with --tools extends a choice already recorded.
+  if (record || Array.isArray(manifest.tools)) manifest.tools = [...new Set([...(manifest.tools ?? []), ...tools])];
   writeManifest(cwd, manifest);
   return report;
 }
@@ -170,7 +178,7 @@ export function init({ cwd, tools, skills }) {
     writeFile(progress, fs.readFileSync(path.join(PKG_ROOT, 'templates', 'PROGRESS.md'), 'utf8'));
     out.created.push('PROGRESS.md');
   }
-  out.skills = installSkills({ cwd, tools, skills });
+  out.skills = installSkills({ cwd, tools, skills, record: true });
   return out;
 }
 
