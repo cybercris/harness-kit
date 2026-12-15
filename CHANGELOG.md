@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+- `protect` keeps your changes to `Protect main (solo dev)` when run again.
+- The coverage gate runs the same tests as a `node --test` or `tsx --test` script; compound scripts are refused.
+- `protect` now creates two rulesets, so admins can no longer force push or delete `main` by accident. Run it again to upgrade the single ruleset; `check` warns until then.
+- The Dockerfile is only written with `package-lock.json`, a `build` script and `"start": "node dist/<file>.js"`; `llm-app` also copies `lib/`.
+- `--coverage`: the job builds first, is refused for test runners it cannot measure, and survives a new `init`.
+- Bun projects get `bun run <script>`; Yarn 2+ installs with `--immutable`.
+- `init` reports a missing lockfile and Python files a Node profile does not cover.
+- `SECURITY.md` describes the GitHub calls.
+
+## 0.5.0-experimental.1
+Experimental tag, not published to npm.
+
+- `init --profile base|node-ts|web-app|llm-app` writes CI, CodeQL, Dependabot, PR and issue templates, secret-hygiene `.gitignore` lines, guardian scripts, a non-root Dockerfile and LLM guardrails. Each profile includes the one before it. Existing files are kept.
+- `--coverage <pct>` adds a zero-dependency line coverage gate (off by default).
+- `check` warns about missing pieces of the chosen profile.
+- `protect --checks` keeps the commas inside matrix job names such as `test (ubuntu-latest, 22)`.
+- The repo itself now has a CodeQL scan and weekly Dependabot updates for its actions.
+- `protect [owner/repo]`: applies a solo-dev branch ruleset through `gh` (no deletion, no force push, PR rule with 0 approvals, admin bypass). `--checks` requires CI jobs, `--dry-run` previews.
+- `init` offers that step when `origin` is on GitHub. The default answer is no.
+- `check` warns when the GitHub repo has no active branch ruleset, and stays quiet if `gh` cannot tell.
+- New skill: `protect-main` (git, 43 skills).
+
 ## 0.4.0
 - **Breaking:** `init --force` is gone, because it deleted the rules you had written in `AGENTS.md`. To regenerate a file, delete it and run `init`.
 - `init` adds `@AGENTS.md` to an existing `CLAUDE.md` or `GEMINI.md`, keeping its content.
