@@ -36,7 +36,7 @@ PROGRESS.md                    log para a próxima sessão continuar de onde par
 
 ## Skills e prompts
 
-São 43 skills em 11 categorias e 32 prompts. `npx @cybercris/harness-kit list` mostra tudo. O `init` instala as quatro principais; com `add` você escolhe skills soltas ou uma categoria inteira:
+São 42 skills em 11 categorias e 32 prompts. `npx @cybercris/harness-kit list` mostra tudo. O `init` instala as quatro principais; com `add` você escolhe skills soltas ou uma categoria inteira:
 
 ```bash
 npx @cybercris/harness-kit add security-check write-tests   # skills soltas
@@ -50,7 +50,7 @@ npx @cybercris/harness-kit prompt fix-bug
 | `workflow` | `plan-first`, `verify-before-done`, `rule-from-mistake`, `progress-log`, `task-breakdown`, `context-budget`, `docs-sync` |
 | `quality` | `debug-systematically`, `write-tests`, `characterization-tests`, `flaky-test-hunter`, `e2e-tests`, `safe-refactor`, `code-review`, `performance-profile`, `error-handling` |
 | `security` | `security-check`, `secrets-hygiene`, `dependency-audit`, `llm-app-guardrails` |
-| `git` | `commit-and-pr`, `resolve-merge-conflict`, `git-recovery`, `release-notes`, `protect-main` |
+| `git` | `commit-and-pr`, `resolve-merge-conflict`, `git-recovery`, `release-notes` |
 | `architecture` | `write-adr`, `api-design`, `database-migration`, `sql-review`, `observability` |
 | `frontend` | `react-ts-conventions`, `accessibility-audit`, `frontend-performance`, `css-layout-debug` |
 | `backend` | `node-backend-conventions`, `python-conventions` |
@@ -60,39 +60,6 @@ npx @cybercris/harness-kit prompt fix-bug
 | `product` | `market-truth-check` |
 
 Prompts: `new-feature`, `split-task`, `api-endpoint`, `db-migration`, `write-adr`, `explain-codebase`, `fix-bug`, `flaky-test`, `performance`, `refactor`, `remove-dead-code`, `tighten-types`, `upgrade-deps`, `write-tests`, `review`, `security-audit`, `accessibility-audit`, `dependency-audit`, `pr-description`, `release-notes`, `write-readme`, `add-observability`, `incident-postmortem`, `mcp-tool`, `llm-eval-set`, `rule-from-mistake`, `session-handoff`, `stress-test-plan`, `decision-matrix`, `interview-me`, `learn-topic`, `tighten-text`.
-
-## Perfis de projeto
-
-O `init --profile` também gera a automação do GitHub e os quality gates. Cada perfil inclui o anterior.
-
-```bash
-npx @cybercris/harness-kit init --profile node-ts --coverage 75
-```
-
-| Perfil | Adiciona |
-|---|---|
-| `base` | CodeQL na linguagem detectada (ou nos próprios workflows), Dependabot para GitHub Actions e para o seu ecossistema, templates de PR e issue, linhas de segredos no `.gitignore`. |
-| `node-ts` | Typecheck, lint, build e testes em Ubuntu e Windows com Node 22 e 24, guardião de dependências (npm: lockfile e `npm audit`) e, com `--coverage`, um gate de cobertura de linhas sem dependências. |
-| `web-app` | Guardião de segurança (segredos, `.env` versionado, container como root, `eval`, `shell: true`), checklist de autenticação e SSRF, Dockerfile não-root para servidor Node simples. |
-| `llm-app` | `lib/llm-guard.mjs` (tags para texto não confiável, timeout no fetch, log de custo) e checklist de guardrails. |
-
-- Arquivos que já existem são mantidos. O `.gitignore` só ganha linhas.
-- O `init` mostra os nomes dos jobs a exigir, que são estáveis: `Quality gate` e `CodeQL Analyze (<linguagem>)`. Exija-os com `protect --checks` depois que rodarem uma vez.
-- O `check` avisa quando falta uma peça do perfil.
-- Perfis Node precisam de `package.json`. CodeQL em repo privado exige GitHub Advanced Security.
-- Chave pública por desenho: liste o arquivo no `.guardianignore`.
-
-## Proteger a main
-
-Um repo novo começa com a `main` desprotegida. Este comando aplica um ruleset para quem desenvolve sozinho: sem apagar a branch, sem force push, PR com 0 aprovações e bypass do admin.
-
-```bash
-npx @cybercris/harness-kit protect --dry-run        # só mostra o ruleset
-npx @cybercris/harness-kit protect                  # aplica no repo do origin
-npx @cybercris/harness-kit protect owner/repo --checks "test,build"
-```
-
-Precisa do [GitHub CLI](https://cli.github.com) logado como admin do repo. Status checks só entram quando você passa os nomes exatos dos jobs; rodar de novo sem `--checks` mantém os que já existem. Em repo privado no plano grátis o GitHub não permite rulesets. O `init` oferece esse passo quando o `origin` está no GitHub, com "não" como padrão.
 
 ## Como o harness melhora
 
@@ -115,7 +82,7 @@ Fora do kit, só linkados de propósito.
 
 ## Não incluído de propósito
 
-Nenhuma regra de empresa, nenhum segredo, nenhuma telemetria. As únicas chamadas de rede vão para o GitHub pelo seu próprio `gh`: o `protect` e o aviso de ruleset do `check` quando o `origin` está no github.com.
+Nenhuma regra de empresa, nenhum segredo, nenhuma telemetria, nenhuma chamada de rede.
 
 ## Contribuindo
 

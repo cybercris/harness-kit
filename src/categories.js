@@ -6,7 +6,7 @@ export const CATEGORIES = {
   workflow: ['plan-first', 'verify-before-done', 'rule-from-mistake', 'progress-log', 'task-breakdown', 'context-budget', 'docs-sync'],
   quality: ['debug-systematically', 'write-tests', 'characterization-tests', 'flaky-test-hunter', 'e2e-tests', 'safe-refactor', 'code-review', 'performance-profile', 'error-handling'],
   security: ['security-check', 'secrets-hygiene', 'dependency-audit', 'llm-app-guardrails'],
-  git: ['commit-and-pr', 'resolve-merge-conflict', 'git-recovery', 'release-notes', 'protect-main'],
+  git: ['commit-and-pr', 'resolve-merge-conflict', 'git-recovery', 'release-notes'],
   architecture: ['write-adr', 'api-design', 'database-migration', 'sql-review', 'observability'],
   frontend: ['react-ts-conventions', 'accessibility-audit', 'frontend-performance', 'css-layout-debug'],
   backend: ['node-backend-conventions', 'python-conventions'],

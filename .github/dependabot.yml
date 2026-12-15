@@ -1,7 +1,0 @@
-# The package has no dependencies, so only the GitHub Actions need updates.
-version: 2
-updates:
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly

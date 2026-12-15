@@ -19,10 +19,6 @@ export function readManifest(cwd) {
   return { ...raw, files };
 }
 
-export function writeManifest(cwd, manifest) {
-  writeFile(path.join(cwd, MANIFEST), JSON.stringify(manifest, null, 2) + '\n');
-}
-
 /** Skill names the manifest lists for one tool, limited to skills this version still ships. */
 export function installedSkills(cwd, tool) {
   const dir = TOOLS[tool].skillsDir;
@@ -49,6 +45,7 @@ function renderAgentsMd(cwd) {
 }
 
 export function installSkills({ cwd, tools, skills, force }) {
+  const manifestPath = path.join(cwd, MANIFEST);
   const manifest = readManifest(cwd);
   const report = { written: [], skipped: [], unchanged: [] };
   for (const tool of tools) {
@@ -75,7 +72,7 @@ export function installSkills({ cwd, tools, skills, force }) {
       report.written.push(rel);
     }
   }
-  writeManifest(cwd, manifest);
+  writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   return report;
 }
 

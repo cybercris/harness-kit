@@ -58,7 +58,7 @@ Each line here comes from a real mistake.
 
 ## Skills
 
-43 skills in 11 categories. `init` installs the core four (marked ★). Add single skills or a whole category with `add`.
+42 skills in 11 categories. `init` installs the core four (marked ★). Add single skills or a whole category with `add`.
 
 ```bash
 npx @cybercris/harness-kit add security-check write-tests   # single skills
@@ -110,7 +110,6 @@ npx @cybercris/harness-kit list
 | `resolve-merge-conflict` | A merge or rebase stops. Combine both intents, check for silent conflicts. |
 | `git-recovery` | Lost commits, wrong branch, bad merge. Recover without making it worse. |
 | `release-notes` | A release. Semver bump and notes users understand. |
-| `protect-main` | A new GitHub repo, or "main isn't protected". Applies the solo-dev branch ruleset. |
 
 **Architecture and data** (`add architecture`)
 
@@ -192,13 +191,11 @@ npx @cybercris/harness-kit prompt fix-bug
 | Command | What it does |
 |---|---|
 | `init` | Creates `AGENTS.md`, entry files, `PROGRESS.md` and skills. Never overwrites your files; adds `@AGENTS.md` to an existing `CLAUDE.md` or `GEMINI.md`. |
-| `init --profile <name>` | `init` plus CI, CodeQL, Dependabot and quality gates. See [Project profiles](#project-profiles). |
 | `add <skill or category...>` | Installs more skills, one by one or a whole category. |
 | `update` | Refreshes installed skills. Skips files you edited. |
 | `list` | Shows skills and prompts. |
 | `prompt <name>` | Prints a prompt. |
-| `check` | Validates the harness. Exit code 1 on problems, so it works in CI. Warns when the GitHub repo has no branch ruleset. |
-| `protect [owner/repo]` | Protects the default branch on GitHub. See below. |
+| `check` | Validates the harness. Exit code 1 on problems, so it works in CI. |
 
 `check` fails when `AGENTS.md` is missing, has leftover `TODO`, has no definition of done, is too long, looks like it contains a secret, or when a skill has broken frontmatter.
 
@@ -207,45 +204,6 @@ Use it in CI:
 ```yaml
 - run: npx @cybercris/harness-kit check
 ```
-
-## Project profiles
-
-`init --profile` also writes the GitHub automation and quality gates. Each profile includes the one before it.
-
-```bash
-npx @cybercris/harness-kit init --profile node-ts --coverage 75
-```
-
-| Profile | Adds |
-|---|---|
-| `base` | CodeQL for the detected language (the workflows themselves when none is detected), Dependabot for GitHub Actions and your package ecosystem, PR and issue templates, secret lines in `.gitignore`. |
-| `node-ts` | Typecheck, lint, build and test on Ubuntu and Windows with Node 22 and 24, a dependency guardian (npm: lockfile and `npm audit`), and with `--coverage` a zero-dependency line coverage gate. |
-| `web-app` | A security guardian (secrets, tracked `.env`, root containers, `eval`, `shell: true`), an authentication and SSRF checklist, a non-root Dockerfile for plain Node servers. |
-| `llm-app` | `lib/llm-guard.mjs` (untrusted-text tags, fetch timeouts, cost log) and a guardrails checklist. |
-
-- Existing files are kept, never overwritten. `.gitignore` only gains lines.
-- `init` prints the job names to require. They are stable: `Quality gate` (fails when any quality job fails) and `CodeQL Analyze (<language>)`. Require them with `protect --checks` after they have run once.
-- `check` warns when a piece of the chosen profile is missing.
-- Node profiles need a `package.json`. CodeQL on a private repo needs GitHub Advanced Security.
-- For a key that is public by design, list its file in `.guardianignore`.
-
-## Protect main
-
-A new repo starts with an unprotected `main`. One command adds a ruleset made for a solo developer:
-
-```bash
-npx @cybercris/harness-kit protect --dry-run        # print the ruleset, change nothing
-npx @cybercris/harness-kit protect                  # apply it to the origin repo
-npx @cybercris/harness-kit protect owner/repo --checks "test,build"
-```
-
-- No branch deletion, no force push, changes go through a pull request with **0 required approvals**.
-- Repository admins always bypass, so your own pushes are never blocked.
-- Status checks are required only when you pass the exact job names with `--checks`. A name that never reports would block every merge. Running again without `--checks` keeps the checks already there.
-- Running it again updates the ruleset named `Protect main (solo dev)` instead of adding another.
-- Needs the [GitHub CLI](https://cli.github.com) signed in as a repo admin. Rulesets on private repos need a paid plan.
-
-`init` offers this step when `origin` is on GitHub. The default answer is no, and without a terminal it only prints the command.
 
 ## How the harness gets better
 
@@ -278,7 +236,7 @@ Not part of this kit, linked on purpose.
 
 ## Not included on purpose
 
-No company-specific rules, no secrets, no telemetry. The CLI reads your project files and writes the files listed above. The guardian scripts from a profile run in your CI; the dependency guardian calls `npm audit`. The only network calls go to GitHub through your own `gh`: `protect`, and the ruleset warning in `check` when `origin` is on github.com.
+No company-specific rules, no secrets, no telemetry, no network calls. The CLI only reads your project files and writes the files listed above.
 
 ## Contributing
 
