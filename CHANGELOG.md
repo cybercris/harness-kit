@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- `protect` now creates two rulesets, so admins can no longer force push or delete `main` by accident. Run it again to upgrade the single ruleset; `check` warns until then.
+- The Dockerfile is only written with `package-lock.json`, a `build` script and `"start": "node dist/<file>.js"`; `llm-app` also copies `lib/`.
+- `--coverage`: the job builds first, is refused for test runners it cannot measure, and survives a new `init`.
+- Bun projects get `bun run <script>`; Yarn 2+ installs with `--immutable`.
+- `init` reports a missing lockfile and Python files a Node profile does not cover.
+- `SECURITY.md` describes the GitHub calls.
+
 ## 0.5.0-experimental.1
 Experimental tag, not published to npm.
 

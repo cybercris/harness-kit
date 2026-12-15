@@ -20,7 +20,8 @@ export function detectStack(cwd) {
       /* invalid package.json: fall back to defaults */
     }
     const pm = detectPackageManager(cwd);
-    const run = (s) => (pm === 'npm' ? `npm run ${s}` : `${pm} ${s}`);
+    // "bun build" and "bun test" are Bun's own tools, not the package scripts.
+    const run = (s) => (pm === 'npm' || pm === 'bun' ? `${pm} run ${s}` : `${pm} ${s}`);
     const scripts = pkg.scripts || {};
     const deps = { ...pkg.dependencies, ...pkg.devDependencies };
     const stack = ['Node.js'];
@@ -32,7 +33,7 @@ export function detectStack(cwd) {
     return {
       stack: stack.join(' + '),
       // "npm init" writes a test script that always fails: that is no test command.
-      test: scripts.test && !scripts.test.includes('no test specified') ? (pm === 'npm' ? 'npm test' : `${pm} test`) : null,
+      test: scripts.test && !scripts.test.includes('no test specified') ? (pm === 'bun' ? run('test') : `${pm} test`) : null,
       lint: scripts.lint ? run('lint') : null,
       typecheck: scripts.typecheck ? run('typecheck') : deps.typescript ? 'npx tsc --noEmit' : null,
       build: scripts.build ? run('build') : null,

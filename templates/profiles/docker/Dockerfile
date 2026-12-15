@@ -1,5 +1,5 @@
 # Multi-stage, non-root image. Adjust the build output and CMD to your server.
-# Needs package-lock.json, and a "build" script that writes dist/.
+# Needs package-lock.json and a "build" script that writes dist/.
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package*.json ./

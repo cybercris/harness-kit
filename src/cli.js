@@ -79,7 +79,7 @@ function terminalAsk() {
 async function offerProtect(cwd, { gh, ask = terminalAsk() }) {
   const repo = githubRepo(cwd);
   if (!repo) return;
-  const answer = ask ? await ask(`\nProtect the default branch of ${repo} now (no force push or deletion, PR rule, admin bypass)? [y/N] `) : '';
+  const answer = ask ? await ask(`\nProtect the default branch of ${repo} now (no force push or deletion for anyone, PR rule that admins bypass)? [y/N] `) : '';
   if (!/^y(es)?$/i.test(answer.trim())) {
     console.log(`\nTo protect main later: npx @cybercris/harness-kit protect ${repo}`);
     return;

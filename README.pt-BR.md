@@ -84,7 +84,7 @@ npx @cybercris/harness-kit init --profile node-ts --coverage 75
 
 ## Proteger a main
 
-Um repo novo começa com a `main` desprotegida. Este comando aplica um ruleset para quem desenvolve sozinho: sem apagar a branch, sem force push, PR com 0 aprovações e bypass do admin.
+Um repo novo começa com a `main` desprotegida. Este comando aplica dois rulesets para quem desenvolve sozinho: `Protect main history` (sem apagar a branch nem force push, para todos, inclusive o admin) e `Protect main (solo dev)` (PR com 0 aprovações, que o admin pode pular). Eles evitam acidentes; quem tem token de admin ainda pode removê-los.
 
 ```bash
 npx @cybercris/harness-kit protect --dry-run        # só mostra o ruleset

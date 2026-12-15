@@ -10,6 +10,7 @@ import { githubRepo, runGh, parseChecks } from '../src/protect.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'hk-'));
 const NAME = 'Protect main (solo dev)';
+const GUARD = 'Protect main history';
 const OK = (data) => ({ status: 0, stdout: data === undefined ? '' : JSON.stringify(data), stderr: '' });
 const FAIL = (stderr) => ({ status: 1, stdout: '', stderr });
 const FORBIDDEN = FAIL('gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)');
@@ -56,46 +57,46 @@ test('reads owner/repo from https and ssh GitHub remotes only', () => {
   assert.equal(githubRepo(tmp()), null);
 });
 
-test('dry run prints the solo-dev ruleset and never calls gh', async () => {
+test('dry run prints both rulesets and never calls gh', async () => {
   const { gh, calls } = fakeGh();
   const out = await cli(['protect', 'me/app', '--dry-run'], tmp(), { gh });
   assert.equal(calls.length, 0);
-  const body = JSON.parse(out.slice(out.indexOf('{')));
-  assert.equal(body.name, NAME);
-  assert.deepEqual(types(body), ['deletion', 'non_fast_forward', 'pull_request']);
-  assert.equal(body.rules[2].parameters.required_approving_review_count, 0);
-  assert.deepEqual(body.bypass_actors, [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }]);
-  assert.deepEqual(body.conditions.ref_name.include, ['~DEFAULT_BRANCH']);
+  const [guard, review] = JSON.parse(out.slice(out.indexOf('[')));
+  // Nobody bypasses this one, so an admin token cannot rewrite history by accident.
+  assert.equal(guard.name, GUARD);
+  assert.deepEqual(types(guard), ['deletion', 'non_fast_forward']);
+  assert.deepEqual(guard.bypass_actors, []);
+  assert.equal(review.name, NAME);
+  assert.deepEqual(types(review), ['pull_request']);
+  assert.equal(review.rules[0].parameters.required_approving_review_count, 0);
+  assert.deepEqual(review.bypass_actors, [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }]);
+  for (const body of [guard, review]) assert.deepEqual(body.conditions.ref_name.include, ['~DEFAULT_BRANCH']);
 });
 
-test('creates the ruleset when none with that name exists', async () => {
-  const { gh, calls } = fakeGh(OK([{ id: 1, name: 'other' }]), OK({ id: 2 }));
+test('creates both rulesets, the history guard first', async () => {
+  const { gh, calls } = fakeGh(OK([{ id: 1, name: 'other' }]), OK({ id: 2 }), OK({ id: 3 }));
   const out = await cli(['protect', 'me/app'], tmp(), { gh });
   assert.deepEqual(calls[1].args, ['api', '-X', 'POST', 'repos/me/app/rulesets', '--input', '-']);
-  assert.equal(calls[1].body.name, NAME);
+  assert.deepEqual([calls[1].body.name, calls[2].body.name], [GUARD, NAME]);
   assert.match(out, /Created/);
 });
 
-test('updates the existing ruleset and takes the repo from the origin remote', async () => {
-  const { gh, calls } = fakeGh(OK([{ id: 7, name: NAME }]), OK({ rules: [] }), OK({ id: 7 }));
+test('upgrading the old single ruleset adds the guard before loosening it, keeping checks', async () => {
+  const existing = { type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'Build' }] } };
+  const { gh, calls } = fakeGh(OK([{ id: 7, name: NAME }]), OK({ rules: [existing] }), OK({ id: 8 }), OK({ id: 7 }));
   const out = await cli(['protect'], gitDir('git@github.com:me/app.git'), { gh });
-  assert.deepEqual(calls[2].args, ['api', '-X', 'PUT', 'repos/me/app/rulesets/7', '--input', '-']);
+  assert.deepEqual(calls[2].args, ['api', '-X', 'POST', 'repos/me/app/rulesets', '--input', '-']);
+  assert.deepEqual(calls[3].args, ['api', '-X', 'PUT', 'repos/me/app/rulesets/7', '--input', '-']);
+  assert.deepEqual(types(calls[3].body), ['pull_request', 'required_status_checks']);
   assert.match(out, /Updated .* on me\/app/);
+  assert.match(out, /1 status check/);
 });
 
 test('--checks adds required status checks with the given job names', async () => {
-  const { gh, calls } = fakeGh(OK([]), OK({ id: 1 }));
+  const { gh, calls } = fakeGh(OK([]), OK({ id: 1 }), OK({ id: 2 }));
   await cli(['protect', 'me/app', '--checks', 'Build, test linux'], tmp(), { gh });
-  const rule = calls[1].body.rules.find((r) => r.type === 'required_status_checks');
+  const rule = calls[2].body.rules.find((r) => r.type === 'required_status_checks');
   assert.deepEqual(rule.parameters.required_status_checks, [{ context: 'Build' }, { context: 'test linux' }]);
-});
-
-test('an update without --checks keeps the status checks already required', async () => {
-  const existing = { type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'Build' }] } };
-  const { gh, calls } = fakeGh(OK([{ id: 7, name: NAME }]), OK({ rules: [existing] }), OK({ id: 7 }));
-  const out = await cli(['protect', 'me/app'], tmp(), { gh });
-  assert.deepEqual(calls[2].body.rules.at(-1), existing);
-  assert.match(out, /1 status check/);
 });
 
 test('403 explains the free plan limit', async () => {
@@ -138,9 +139,9 @@ test('init protects main only after a yes', async () => {
   assert.match(questions[0], /me\/app/);
   assert.equal(no.calls.length, 0);
 
-  const yes = fakeGh(OK([]), OK({ id: 1 }));
+  const yes = fakeGh(OK([]), OK({ id: 1 }), OK({ id: 2 }));
   const out = await cli(['init'], d, { gh: yes.gh, ask: async () => 'y' });
-  assert.equal(yes.calls.length, 2);
+  assert.equal(yes.calls.length, 3);
   assert.match(out, /Created/);
 });
 
@@ -170,6 +171,12 @@ test('check warns when the repo has no active branch ruleset', () => {
     const { gh } = fakeGh(OK(list));
     assert.ok(check(d, { gh }).warnings.some((w) => /me\/app.*harness-kit protect/s.test(w)), JSON.stringify(list));
   }
+});
+
+test('check warns when only the old single ruleset exists', () => {
+  const d = gitDir('https://github.com/me/app.git');
+  const { gh } = fakeGh(OK([{ name: NAME, target: 'branch', enforcement: 'active' }]));
+  assert.ok(check(d, { gh }).warnings.some((w) => /force push.*harness-kit protect/s.test(w)));
 });
 
 test('check stays quiet when protected, unknown or not on GitHub', () => {

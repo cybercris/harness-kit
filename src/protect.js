@@ -2,6 +2,8 @@
 import { spawnSync } from 'node:child_process';
 
 export const RULESET_NAME = 'Protect main (solo dev)';
+/** A bypass covers a whole ruleset, so history gets its own, with no bypass at all. */
+export const GUARD_NAME = 'Protect main history';
 const STATUS_CHECKS = 'required_status_checks';
 
 export function runGh(args, input, { command = 'gh', timeout = 30_000 } = {}) {
@@ -34,10 +36,18 @@ export function parseChecks(arg) {
   return checks;
 }
 
-export function buildRuleset(checks = []) {
+const ruleset = (name, rules, bypass_actors) => ({
+  name,
+  target: 'branch',
+  enforcement: 'active',
+  bypass_actors,
+  conditions: { ref_name: { include: ['~DEFAULT_BRANCH'], exclude: [] } },
+  rules,
+});
+
+/** [history guard, review rules]. Admins may bypass the second, nobody the first. */
+export function buildRulesets(checks = []) {
   const rules = [
-    { type: 'deletion' },
-    { type: 'non_fast_forward' },
     {
       type: 'pull_request',
       parameters: {
@@ -61,14 +71,10 @@ export function buildRuleset(checks = []) {
       },
     });
   }
-  return {
-    name: RULESET_NAME,
-    target: 'branch',
-    enforcement: 'active',
-    bypass_actors: [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }], // Repository admin
-    conditions: { ref_name: { include: ['~DEFAULT_BRANCH'], exclude: [] } },
-    rules,
-  };
+  return [
+    ruleset(GUARD_NAME, [{ type: 'deletion' }, { type: 'non_fast_forward' }], []),
+    ruleset(RULESET_NAME, rules, [{ actor_id: 5, actor_type: 'RepositoryRole', bypass_mode: 'always' }]),
+  ];
 }
 
 function api(gh, args, input) {
@@ -82,32 +88,42 @@ function api(gh, args, input) {
   return JSON.parse(res.stdout || 'null');
 }
 
-/** Creates the ruleset, or updates the one with the same name. Returns a message for the user. */
+/** Creates both rulesets, or updates the ones with the same names. Returns a message for the user. */
 export function protect({ repo, checks = [], dryRun = false, gh = runGh }) {
   if (!repo || !validRepo(repo)) throw new Error('pass owner/repo, or run inside a clone whose origin is on github.com.');
-  const body = buildRuleset(checks);
-  if (dryRun) return `Dry run for ${repo}, nothing was changed.\n${JSON.stringify(body, null, 2)}`;
+  const [guard, review] = buildRulesets(checks);
+  if (dryRun) return `Dry run for ${repo}, nothing was changed.\n${JSON.stringify([guard, review], null, 2)}`;
 
   const base = `repos/${repo}/rulesets`;
-  const id = api(gh, [`${base}?includes_parents=false&per_page=100`]).find((r) => r.name === RULESET_NAME)?.id;
+  const list = api(gh, [`${base}?includes_parents=false&per_page=100`]);
+  const id = (name) => list.find((r) => r.name === name)?.id;
   // A re-run without --checks must not silently drop the checks that already gate merges.
-  if (id && !checks.length) {
-    const kept = api(gh, [`${base}/${id}`]).rules?.find((r) => r.type === STATUS_CHECKS);
-    if (kept) body.rules.push(kept);
+  if (id(RULESET_NAME) && !checks.length) {
+    const kept = api(gh, [`${base}/${id(RULESET_NAME)}`]).rules?.find((r) => r.type === STATUS_CHECKS);
+    if (kept) review.rules.push(kept);
   }
-  api(gh, ['-X', id ? 'PUT' : 'POST', id ? `${base}/${id}` : base, '--input', '-'], JSON.stringify(body));
+  // Guard first: an older single ruleset keeps protecting history until the guard exists.
+  for (const body of [guard, review]) {
+    const found = id(body.name);
+    api(gh, ['-X', found ? 'PUT' : 'POST', found ? `${base}/${found}` : base, '--input', '-'], JSON.stringify(body));
+  }
 
-  const count = body.rules.find((r) => r.type === STATUS_CHECKS)?.parameters.required_status_checks.length ?? 0;
-  return `${id ? 'Updated' : 'Created'} "${RULESET_NAME}" on ${repo} (admin bypass, 0 approvals, ${count} status check${count === 1 ? '' : 's'}).`;
+  const count = review.rules.find((r) => r.type === STATUS_CHECKS)?.parameters.required_status_checks.length ?? 0;
+  const verb = id(RULESET_NAME) ? 'Updated' : 'Created';
+  return `${verb} "${GUARD_NAME}" (no force push or deletion, no bypass) and "${RULESET_NAME}" (admin bypass, 0 approvals, ${count} status check${count === 1 ? '' : 's'}) on ${repo}.`;
 }
 
-/** True only when GitHub answered and no active branch ruleset exists. Unknown is not a problem. */
-export function hasNoRuleset(repo, gh = (args) => runGh(args, undefined, { timeout: 10_000 })) {
+/** What check should say about the rulesets, or null. Unknown is not a problem. */
+export function rulesetProblem(repo, gh = (args) => runGh(args, undefined, { timeout: 10_000 })) {
   const res = gh(['api', `repos/${repo}/rulesets`]);
-  if (res.status !== 0) return false;
+  if (res.status !== 0) return null;
   try {
-    return !JSON.parse(res.stdout).some((r) => r.target === 'branch' && r.enforcement === 'active');
+    const active = JSON.parse(res.stdout).filter((r) => r.target === 'branch' && r.enforcement === 'active');
+    if (!active.length) return 'has no active branch ruleset, so main is not protected';
+    const names = active.map((r) => r.name);
+    if (names.includes(RULESET_NAME) && !names.includes(GUARD_NAME)) return 'lets admins force push and delete main';
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }

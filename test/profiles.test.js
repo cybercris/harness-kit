@@ -10,6 +10,8 @@ import { check } from '../src/check.js';
 import { PKG_ROOT } from '../src/fsutil.js';
 
 const PKG = { name: 'app', scripts: { test: 'node --test', build: 'node -e ""' } };
+// What the Dockerfile template needs to produce an image that starts.
+const SERVER = { pkg: { ...PKG, scripts: { ...PKG.scripts, start: 'node dist/main.js' } }, files: { 'package-lock.json': '{}' } };
 
 function project({ pkg = PKG, files = {} } = {}) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hk-profile-'));
@@ -120,7 +122,7 @@ test('web-app and llm-app add their pieces and keep an existing Dockerfile', asy
   assert.match(read(web, '.github/dependabot.yml'), /package-ecosystem: docker/);
   assert.equal(has(web, 'lib/llm-guard.mjs'), false);
 
-  const llm = project();
+  const llm = project(SERVER);
   await cli(['init', '--profile', 'llm-app'], llm);
   assert.match(read(llm, 'Dockerfile'), /^USER node$/m);
   assert.ok(has(llm, 'lib/llm-guard.mjs'));
@@ -152,6 +154,86 @@ test('bad profile options fail before anything is written', async () => {
   await assert.rejects(() => cli(['init', '--coverage', '50'], d), /--coverage/);
   await assert.rejects(() => cli(['check', '--profile', 'base'], d), /only with "init"/);
   assert.deepEqual(fs.readdirSync(d), []);
+});
+
+test('no Dockerfile without a lockfile, a build script and a start command it can run', async () => {
+  const { pkg, files } = SERVER;
+  const cases = [
+    { pkg },
+    { pkg: { ...pkg, scripts: { test: 'node --test', start: 'node dist/main.js' } }, files },
+    { pkg: { ...pkg, scripts: { ...pkg.scripts, start: 'vite preview' } }, files },
+    { pkg, files: { 'npm-shrinkwrap.json': '{}' } },
+  ];
+  for (const c of cases) {
+    const d = project(c);
+    const out = await cli(['init', '--profile', 'web-app'], d);
+    assert.equal(has(d, 'Dockerfile'), false, JSON.stringify(c));
+    assert.match(out, /Dockerfile skipped/);
+    assert.deepEqual(profileWarnings(d), []);
+  }
+});
+
+test('the Dockerfile starts what the start script starts, and llm-app ships its guard', async () => {
+  const web = project(SERVER);
+  await cli(['init', '--profile', 'web-app'], web);
+  assert.match(read(web, 'Dockerfile'), /^CMD \["node", "dist\/main\.js"\]$/m);
+  assert.doesNotMatch(read(web, 'Dockerfile'), /\/app\/lib|chown/);
+
+  const llm = project(SERVER);
+  await cli(['init', '--profile', 'llm-app'], llm);
+  const docker = read(llm, 'Dockerfile');
+  assert.match(docker, /^COPY --from=build \/app\/lib \.\/lib$/m);
+  assert.match(docker, /chown node:node logs[\s\S]*^USER node$/m);
+});
+
+test('the coverage job builds before it measures', async () => {
+  const d = project();
+  await cli(['init', '--profile', 'node-ts', '--coverage', '60'], d);
+  const job = read(d, '.github/workflows/quality.yml').split(/^ {2}coverage:$/m)[1].split(/^ {2}\w+:$/m)[0];
+  assert.ok(job.indexOf('npm run build') > 0 && job.indexOf('npm run build') < job.indexOf('coverage-gate'), job);
+});
+
+test('--coverage is refused for a test runner it cannot measure', async () => {
+  const d = project({ pkg: { name: 'x', scripts: { test: 'mocha' } } });
+  await assert.rejects(() => cli(['init', '--profile', 'node-ts', '--coverage', '60'], d), /node:test, vitest or jest/);
+  assert.deepEqual(fs.readdirSync(d), ['package.json']);
+});
+
+test('running init again without --coverage keeps the recorded gate', async () => {
+  const d = project();
+  await cli(['init', '--profile', 'node-ts', '--coverage', '60'], d);
+  await cli(['init', '--profile', 'node-ts'], d);
+  fs.rmSync(path.join(d, 'scripts/coverage-gate.mjs'));
+  assert.ok(profileWarnings(d).some((w) => w.includes('scripts/coverage-gate.mjs')));
+});
+
+test('dependencies without a lockfile are reported by init', async () => {
+  const d = project({ pkg: { ...PKG, dependencies: { 'left-pad': '1.3.0' } } });
+  assert.match(await cli(['init', '--profile', 'node-ts'], d), /Commit a lockfile/);
+});
+
+test('Python next to package.json gets pip updates and an honest note', async () => {
+  const d = project({ files: { 'requirements.txt': 'requests\n' } });
+  const out = await cli(['init', '--profile', 'node-ts'], d);
+  assert.match(read(d, '.github/dependabot.yml'), /package-ecosystem: pip/);
+  assert.match(out, /Python .*not set up/);
+});
+
+test('bun projects run the package scripts, not the bun built-ins', async () => {
+  const d = project({ files: { 'bun.lock': '' } });
+  await cli(['init', '--profile', 'node-ts'], d);
+  assert.match(read(d, '.github/workflows/quality.yml'), /run: bun run build$/m);
+  assert.match(read(d, '.github/workflows/quality.yml'), /run: bun run test$/m);
+  assert.match(read(d, 'AGENTS.md'), /- Build: `bun run build`/);
+});
+
+test('yarn 2 or newer installs with --immutable', async () => {
+  const berry = project({ pkg: { ...PKG, packageManager: 'yarn@4.5.0' }, files: { 'yarn.lock': '' } });
+  await cli(['init', '--profile', 'node-ts'], berry);
+  assert.match(read(berry, '.github/workflows/quality.yml'), /yarn install --immutable/);
+  const classic = project({ files: { 'yarn.lock': '' } });
+  await cli(['init', '--profile', 'node-ts'], classic);
+  assert.match(read(classic, '.github/workflows/quality.yml'), /yarn install --frozen-lockfile/);
 });
 
 /* The generated scripts are run for real, in a generated project. */

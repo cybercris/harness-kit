@@ -87,8 +87,9 @@ function setupSteps({ pm, locked }, node) {
   return steps;
 }
 
-function installStep({ pm, locked }) {
-  const command = { npm: locked ? 'npm ci' : 'npm install', pnpm: 'pnpm install --frozen-lockfile', yarn: 'yarn install --frozen-lockfile', bun: 'bun install --frozen-lockfile' }[pm];
+function installStep({ pm, locked, berry }) {
+  const yarn = berry ? 'yarn install --immutable' : 'yarn install --frozen-lockfile';
+  const command = { npm: locked ? 'npm ci' : 'npm install', pnpm: 'pnpm install --frozen-lockfile', yarn, bun: 'bun install --frozen-lockfile' }[pm];
   return `      - run: ${command}`;
 }
 
@@ -107,20 +108,20 @@ function coverageSteps(deps, coverage) {
 
 function qualityWorkflow({ manager, stack, deps, coverage, guardian, security }) {
   const run = (command) => command && `      - run: ${command.replace(/^npx /, 'npx --no-install ')}`;
-  // "bun test" starts Bun's own runner, not the package script.
-  const test = stack.test && manager.pm === 'bun' ? 'bun run test' : stack.test;
   const jobs = [[
     'test',
     job(
       'test',
       'Test (${{ matrix.os }}, Node ${{ matrix.node }})',
-      [...setupSteps(manager, '${{ matrix.node }}'), installStep(manager), run(stack.typecheck), run(stack.lint), run(stack.build), run(test)].filter(Boolean),
+      [...setupSteps(manager, '${{ matrix.node }}'), installStep(manager), run(stack.typecheck), run(stack.lint), run(stack.build), run(stack.test)].filter(Boolean),
       '${{ matrix.os }}',
       '    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-latest, windows-latest]\n        node: [22, 24]\n',
     ),
   ]];
   if (coverage !== undefined) {
-    jobs.push(['coverage', job('coverage', 'Coverage gate', [...setupSteps(manager, 24), installStep(manager), ...coverageSteps(deps, coverage)])]);
+    // Tests may import the build output, so build first, as the test job does.
+    const steps = [...setupSteps(manager, 24), installStep(manager), run(stack.build), ...coverageSteps(deps, coverage)];
+    jobs.push(['coverage', job('coverage', 'Coverage gate', steps.filter(Boolean))]);
   }
   if (guardian) {
     jobs.push(['dependencies', job('dependencies', 'Dependency guardian', [...setupSteps(manager, 24), '      - run: node scripts/dep-guardian.mjs --strict'])]);
@@ -155,11 +156,29 @@ jobs:
 ${[...jobs.map(([, text]) => text), gate].join('\n')}`;
 }
 
+/** The file "start": "node dist/..." runs: the only server the Dockerfile template knows how to start. */
+function builtServer(pkg) {
+  const file = /^node\s+(?:\.\/)?(dist\/[\w./-]+\.[cm]?js)$/.exec(pkg.scripts?.start?.trim() ?? '')?.[1];
+  return file && !file.includes('..') ? file : null;
+}
+
+function dockerfile(server, withGuard) {
+  let text = template('docker', 'Dockerfile').replace('dist/server.mjs', server);
+  if (withGuard) {
+    // The guard lives outside dist/, and logCost needs a folder the node user can write.
+    text = text
+      .replace('COPY --from=build /app/dist ./dist', 'COPY --from=build /app/dist ./dist\nCOPY --from=build /app/lib ./lib\nRUN mkdir -p logs && chown node:node logs');
+  }
+  return text;
+}
+
 /** What a profile needs in this project. Reads only; throws on options that cannot work. */
 export function planProfile(cwd, { profile, coverage }) {
   const level = PROFILES.indexOf(profile);
   if (level === -1) throw new Error(`unknown profile "${profile}". Use: ${PROFILES.join(', ')}`);
   const isNode = level >= 1;
+  // A re-run without --coverage must not forget the gate that is already there.
+  coverage ??= isNode ? readManifest(cwd).coverage : undefined;
   if (coverage !== undefined && !isNode) throw new Error('--coverage needs --profile node-ts, web-app or llm-app.');
   if (coverage !== undefined && !(coverage >= 0 && coverage <= 100)) throw new Error('--coverage takes a percentage from 0 to 100.');
   const pkgText = readIfExists(path.join(cwd, 'package.json'));
@@ -177,18 +196,31 @@ export function planProfile(cwd, { profile, coverage }) {
   const [, language, buildMode, ecosystem] = found ?? [null, 'actions', 'none', null];
   const manager = packageManager(cwd);
   const has = (f) => fs.existsSync(path.join(cwd, f));
+  manager.berry = manager.pm === 'yarn' && (has('.yarnrc.yml') || /^yarn@(?!1\.)/.test(pkg.packageManager ?? ''));
+  const testScript = pkg.scripts?.test;
+  if (coverage !== undefined && !deps.vitest && !deps.jest && testScript && !testScript.includes('no test specified') && !/\b(node|tsx)\b.*\s--test\b/.test(testScript)) {
+    throw new Error(`--coverage measures node:test, vitest or jest, and "${testScript}" is none of them.`);
+  }
 
   const files = [];
   const notes = [];
   const add = (file, content) => files.push({ file, content });
 
   const ownDocker = has('Dockerfile');
-  const newDocker = level >= 2 && !ownDocker && !deps.next && manager.pm === 'npm';
-  if (level >= 2 && !ownDocker && !newDocker) notes.push('Dockerfile skipped: the template is for a plain Node server built with npm.');
+  const server = builtServer(pkg);
+  // "COPY package*.json" and "npm ci" in the template need package-lock.json itself.
+  const newDocker = level >= 2 && !ownDocker && !deps.next && manager.pm === 'npm' && has('package-lock.json') && Boolean(stack.build) && server !== null;
+  if (level >= 2 && !ownDocker && !newDocker) {
+    notes.push('Dockerfile skipped: the template needs package-lock.json, a "build" script and "start": "node dist/<file>.js".');
+  }
 
   const ecosystems = ['github-actions'];
   if (ecosystem) ecosystems.push(ecosystem === 'npm' && manager.pm === 'bun' ? 'bun' : ecosystem);
   if (ownDocker || newDocker) ecosystems.push('docker');
+  if (isNode && (has('pyproject.toml') || has('requirements.txt'))) {
+    ecosystems.push('pip');
+    notes.push('Python files found: this profile covers Node only. CodeQL, tests and lint for Python are not set up.');
+  }
 
   add('.github/workflows/codeql.yml', codeqlWorkflow(language, buildMode));
   add('.github/dependabot.yml', dependabotConfig(ecosystems));
@@ -204,6 +236,7 @@ export function planProfile(cwd, { profile, coverage }) {
     if (!guardian) notes.push(`Dependency guardian skipped: it audits npm projects, not ${manager.pm}.`);
     if (!stack.test) notes.push('No test script in package.json: the workflow runs no tests. Add one, then add the step to quality.yml.');
     if (coverage !== undefined && deps.vitest && !deps['@vitest/coverage-v8']) notes.push('The coverage job needs @vitest/coverage-v8 in devDependencies.');
+    if (guardian && !manager.locked && Object.keys(deps).length) notes.push('Commit a lockfile: the dependency guardian fails without one.');
     gitignore.push('node_modules/', 'coverage/');
     jobs.unshift(GATE_JOB);
     add('.github/workflows/quality.yml', qualityWorkflow({ manager, stack, deps, coverage, guardian, security: level >= 2 }));
@@ -214,7 +247,7 @@ export function planProfile(cwd, { profile, coverage }) {
     add('scripts/security-guardian.mjs', template('scripts', 'security-guardian.mjs'));
     add('docs/security-checklist.md', template('docs', 'security-checklist.md'));
     if (newDocker) {
-      add('Dockerfile', template('docker', 'Dockerfile'));
+      add('Dockerfile', dockerfile(server, level >= 3));
       if (!has('.dockerignore')) add('.dockerignore', template('docker', 'dockerignore'));
     }
   }

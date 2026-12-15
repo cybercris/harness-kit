@@ -1,7 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { readIfExists, parseFrontmatter } from './fsutil.js';
-import { githubRepo, hasNoRuleset } from './protect.js';
+import { githubRepo, rulesetProblem } from './protect.js';
 import { checkProfile } from './profiles.js';
 
 /** Placeholders written by init; a plain "TODO" in a legitimate rule does not count. */
@@ -65,8 +65,7 @@ export function check(cwd, { gh } = {}) {
   if (readIfExists(path.join(cwd, 'PROGRESS.md')) === null) warnings.push('PROGRESS.md not found: the next session starts with no memory of this one.');
   warnings.push(...checkProfile(cwd));
   const repo = githubRepo(cwd);
-  if (repo && hasNoRuleset(repo, gh)) {
-    warnings.push(`${repo} has no active branch ruleset, so main is not protected. Run: npx @cybercris/harness-kit protect`);
-  }
+  const problem = repo && rulesetProblem(repo, gh);
+  if (problem) warnings.push(`${repo} ${problem}. Run: npx @cybercris/harness-kit protect`);
   return { problems, warnings };
 }
