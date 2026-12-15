@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- `init --profile base|node-ts|web-app|llm-app` writes CI, CodeQL, Dependabot, PR and issue templates, secret-hygiene `.gitignore` lines, guardian scripts, a non-root Dockerfile and LLM guardrails. Each profile includes the one before it. Existing files are kept.
+- `--coverage <pct>` adds a zero-dependency line coverage gate (off by default).
+- `check` warns about missing pieces of the chosen profile.
+- `protect --checks` keeps the commas inside matrix job names such as `test (ubuntu-latest, 22)`.
+- The repo itself now has a CodeQL scan and weekly Dependabot updates for its actions.
 - `protect [owner/repo]`: applies a solo-dev branch ruleset through `gh` (no deletion, no force push, PR rule with 0 approvals, admin bypass). `--checks` requires CI jobs, `--dry-run` previews.
 - `init` offers that step when `origin` is on GitHub. The default answer is no.
 - `check` warns when the GitHub repo has no active branch ruleset, and stays quiet if `gh` cannot tell.

@@ -28,7 +28,8 @@ function validRepo(repo) {
 
 export function parseChecks(arg) {
   if (arg === undefined) return [];
-  const checks = arg.split(',').map((s) => s.trim()).filter(Boolean);
+  // Matrix job names carry commas inside parentheses: "test (ubuntu-latest, 22)".
+  const checks = arg.split(/,(?![^()]*\))/).map((s) => s.trim()).filter(Boolean);
   if (!checks.length) throw new Error('--checks needs at least one job name.');
   return checks;
 }

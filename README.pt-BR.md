@@ -61,6 +61,27 @@ npx @cybercris/harness-kit prompt fix-bug
 
 Prompts: `new-feature`, `split-task`, `api-endpoint`, `db-migration`, `write-adr`, `explain-codebase`, `fix-bug`, `flaky-test`, `performance`, `refactor`, `remove-dead-code`, `tighten-types`, `upgrade-deps`, `write-tests`, `review`, `security-audit`, `accessibility-audit`, `dependency-audit`, `pr-description`, `release-notes`, `write-readme`, `add-observability`, `incident-postmortem`, `mcp-tool`, `llm-eval-set`, `rule-from-mistake`, `session-handoff`, `stress-test-plan`, `decision-matrix`, `interview-me`, `learn-topic`, `tighten-text`.
 
+## Perfis de projeto
+
+O `init --profile` também gera a automação do GitHub e os quality gates. Cada perfil inclui o anterior.
+
+```bash
+npx @cybercris/harness-kit init --profile node-ts --coverage 75
+```
+
+| Perfil | Adiciona |
+|---|---|
+| `base` | CodeQL na linguagem detectada (ou nos próprios workflows), Dependabot para GitHub Actions e para o seu ecossistema, templates de PR e issue, linhas de segredos no `.gitignore`. |
+| `node-ts` | Typecheck, lint, build e testes em Ubuntu e Windows com Node 22 e 24, guardião de dependências (npm: lockfile e `npm audit`) e, com `--coverage`, um gate de cobertura de linhas sem dependências. |
+| `web-app` | Guardião de segurança (segredos, `.env` versionado, container como root, `eval`, `shell: true`), checklist de autenticação e SSRF, Dockerfile não-root para servidor Node simples. |
+| `llm-app` | `lib/llm-guard.mjs` (tags para texto não confiável, timeout no fetch, log de custo) e checklist de guardrails. |
+
+- Arquivos que já existem são mantidos. O `.gitignore` só ganha linhas.
+- O `init` mostra os nomes dos jobs a exigir, que são estáveis: `Quality gate` e `CodeQL Analyze (<linguagem>)`. Exija-os com `protect --checks` depois que rodarem uma vez.
+- O `check` avisa quando falta uma peça do perfil.
+- Perfis Node precisam de `package.json`. CodeQL em repo privado exige GitHub Advanced Security.
+- Chave pública por desenho: liste o arquivo no `.guardianignore`.
+
 ## Proteger a main
 
 Um repo novo começa com a `main` desprotegida. Este comando aplica um ruleset para quem desenvolve sozinho: sem apagar a branch, sem force push, PR com 0 aprovações e bypass do admin.

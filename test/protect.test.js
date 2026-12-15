@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { run } from '../src/cli.js';
 import { check } from '../src/check.js';
-import { githubRepo, runGh } from '../src/protect.js';
+import { githubRepo, runGh, parseChecks } from '../src/protect.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'hk-'));
 const NAME = 'Protect main (solo dev)';
@@ -179,4 +179,11 @@ test('check stays quiet when protected, unknown or not on GitHub', () => {
   quiet(d, fakeGh(FORBIDDEN).gh);
   quiet(d, fakeGh(FAIL('gh: To get started with GitHub CLI, please run: gh auth login')).gh);
   quiet(gitDir(), fakeGh().gh);
+});
+
+test('--checks keeps the commas inside a matrix job name', () => {
+  assert.deepEqual(parseChecks('test (ubuntu-latest, 22),CodeQL Analyze (javascript-typescript)'), [
+    'test (ubuntu-latest, 22)',
+    'CodeQL Analyze (javascript-typescript)',
+  ]);
 });

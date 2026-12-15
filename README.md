@@ -192,6 +192,7 @@ npx @cybercris/harness-kit prompt fix-bug
 | Command | What it does |
 |---|---|
 | `init` | Creates `AGENTS.md`, entry files, `PROGRESS.md` and skills. Never overwrites your files; adds `@AGENTS.md` to an existing `CLAUDE.md` or `GEMINI.md`. |
+| `init --profile <name>` | `init` plus CI, CodeQL, Dependabot and quality gates. See [Project profiles](#project-profiles). |
 | `add <skill or category...>` | Installs more skills, one by one or a whole category. |
 | `update` | Refreshes installed skills. Skips files you edited. |
 | `list` | Shows skills and prompts. |
@@ -206,6 +207,27 @@ Use it in CI:
 ```yaml
 - run: npx @cybercris/harness-kit check
 ```
+
+## Project profiles
+
+`init --profile` also writes the GitHub automation and quality gates. Each profile includes the one before it.
+
+```bash
+npx @cybercris/harness-kit init --profile node-ts --coverage 75
+```
+
+| Profile | Adds |
+|---|---|
+| `base` | CodeQL for the detected language (the workflows themselves when none is detected), Dependabot for GitHub Actions and your package ecosystem, PR and issue templates, secret lines in `.gitignore`. |
+| `node-ts` | Typecheck, lint, build and test on Ubuntu and Windows with Node 22 and 24, a dependency guardian (npm: lockfile and `npm audit`), and with `--coverage` a zero-dependency line coverage gate. |
+| `web-app` | A security guardian (secrets, tracked `.env`, root containers, `eval`, `shell: true`), an authentication and SSRF checklist, a non-root Dockerfile for plain Node servers. |
+| `llm-app` | `lib/llm-guard.mjs` (untrusted-text tags, fetch timeouts, cost log) and a guardrails checklist. |
+
+- Existing files are kept, never overwritten. `.gitignore` only gains lines.
+- `init` prints the job names to require. They are stable: `Quality gate` (fails when any quality job fails) and `CodeQL Analyze (<language>)`. Require them with `protect --checks` after they have run once.
+- `check` warns when a piece of the chosen profile is missing.
+- Node profiles need a `package.json`. CodeQL on a private repo needs GitHub Advanced Security.
+- For a key that is public by design, list its file in `.guardianignore`.
 
 ## Protect main
 
@@ -256,7 +278,7 @@ Not part of this kit, linked on purpose.
 
 ## Not included on purpose
 
-No company-specific rules, no secrets, no telemetry. The CLI reads your project files and writes the files listed above. The only network calls go to GitHub through your own `gh`: `protect`, and the ruleset warning in `check` when `origin` is on github.com.
+No company-specific rules, no secrets, no telemetry. The CLI reads your project files and writes the files listed above. The guardian scripts from a profile run in your CI; the dependency guardian calls `npm audit`. The only network calls go to GitHub through your own `gh`: `protect`, and the ruleset warning in `check` when `origin` is on github.com.
 
 ## Contributing
 
