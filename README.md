@@ -58,7 +58,7 @@ Each line here comes from a real mistake.
 
 ## Skills
 
-42 skills in 11 categories. `init` installs the core four (marked ★). Add single skills or a whole category with `add`.
+43 skills in 11 categories. `init` installs the core four (marked ★). Add single skills or a whole category with `add`.
 
 ```bash
 npx @cybercris/harness-kit add security-check write-tests   # single skills
@@ -110,6 +110,7 @@ npx @cybercris/harness-kit list
 | `resolve-merge-conflict` | A merge or rebase stops. Combine both intents, check for silent conflicts. |
 | `git-recovery` | Lost commits, wrong branch, bad merge. Recover without making it worse. |
 | `release-notes` | A release. Semver bump and notes users understand. |
+| `protect-main` | A new GitHub repo, or "main isn't protected". Applies the solo-dev branch ruleset. |
 
 **Architecture and data** (`add architecture`)
 
@@ -195,7 +196,8 @@ npx @cybercris/harness-kit prompt fix-bug
 | `update` | Refreshes installed skills. Skips files you edited. |
 | `list` | Shows skills and prompts. |
 | `prompt <name>` | Prints a prompt. |
-| `check` | Validates the harness. Exit code 1 on problems, so it works in CI. |
+| `check` | Validates the harness. Exit code 1 on problems, so it works in CI. Warns when the GitHub repo has no branch ruleset. |
+| `protect [owner/repo]` | Protects the default branch on GitHub. See below. |
 
 `check` fails when `AGENTS.md` is missing, has leftover `TODO`, has no definition of done, is too long, looks like it contains a secret, or when a skill has broken frontmatter.
 
@@ -204,6 +206,24 @@ Use it in CI:
 ```yaml
 - run: npx @cybercris/harness-kit check
 ```
+
+## Protect main
+
+A new repo starts with an unprotected `main`. One command adds a ruleset made for a solo developer:
+
+```bash
+npx @cybercris/harness-kit protect --dry-run        # print the ruleset, change nothing
+npx @cybercris/harness-kit protect                  # apply it to the origin repo
+npx @cybercris/harness-kit protect owner/repo --checks "test,build"
+```
+
+- No branch deletion, no force push, changes go through a pull request with **0 required approvals**.
+- Repository admins always bypass, so your own pushes are never blocked.
+- Status checks are required only when you pass the exact job names with `--checks`. A name that never reports would block every merge. Running again without `--checks` keeps the checks already there.
+- Running it again updates the ruleset named `Protect main (solo dev)` instead of adding another.
+- Needs the [GitHub CLI](https://cli.github.com) signed in as a repo admin. Rulesets on private repos need a paid plan.
+
+`init` offers this step when `origin` is on GitHub. The default answer is no, and without a terminal it only prints the command.
 
 ## How the harness gets better
 
@@ -236,7 +256,7 @@ Not part of this kit, linked on purpose.
 
 ## Not included on purpose
 
-No company-specific rules, no secrets, no telemetry, no network calls. The CLI only reads your project files and writes the files listed above.
+No company-specific rules, no secrets, no telemetry. The CLI reads your project files and writes the files listed above. The only network calls go to GitHub through your own `gh`: `protect`, and the ruleset warning in `check` when `origin` is on github.com.
 
 ## Contributing
 

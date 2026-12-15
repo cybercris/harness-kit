@@ -1,9 +1,11 @@
 import path from 'node:path';
 import fs from 'node:fs';
+import readline from 'node:readline/promises';
 import { PKG_ROOT, listSkills, listPrompts, parseFrontmatter } from './fsutil.js';
 import { init, installSkills, installedSkills, resolveSkills, TOOLS } from './init.js';
 import { check, TODO_MARKER } from './check.js';
 import { CATEGORIES, categoryOf } from './categories.js';
+import { protect, parseChecks, githubRepo } from './protect.js';
 
 const HELP = `harness-kit: rules, skills and prompts for AI coding agents
 
@@ -14,11 +16,14 @@ Usage
   npx @cybercris/harness-kit list                    show skills and prompts
   npx @cybercris/harness-kit prompt <name>           print a prompt, ready to paste
   npx @cybercris/harness-kit check                   validate AGENTS.md and skills (exit 1 on problems)
+  npx @cybercris/harness-kit protect [owner/repo]    protect the default branch with a solo-dev ruleset (needs gh)
 
 Options
   --tools   claude,gemini,codex (default: claude,gemini,codex)
   --skills  core (default), all, or a comma list
   --force   (add, update) overwrite skill files you edited
+  --checks  (protect) comma list of CI job names that must pass before a merge
+  --dry-run (protect) print the ruleset and change nothing
 `;
 
 function parseArgs(argv) {
@@ -26,7 +31,8 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--force') opts.force = true;
-    else if (a === '--tools' || a === '--skills') {
+    else if (a === '--dry-run') opts.dryRun = true;
+    else if (a === '--tools' || a === '--skills' || a === '--checks') {
       const value = argv[++i];
       if (!value || value.startsWith('--')) throw new Error(`${a} needs a value. See "harness-kit --help".`);
       opts[a.slice(2)] = value;
@@ -51,12 +57,45 @@ function parseTools(arg) {
   return tools;
 }
 
-export async function run(argv, cwd = process.cwd()) {
+/** Null when there is nobody to answer (CI, pipes). */
+function terminalAsk() {
+  if (!process.stdin.isTTY || !process.stdout.isTTY) return null;
+  return async (question) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    try {
+      return await rl.question(question);
+    } finally {
+      rl.close();
+    }
+  };
+}
+
+/** Changing repo settings is visible to others, so the default answer is no. */
+async function offerProtect(cwd, { gh, ask = terminalAsk() }) {
+  const repo = githubRepo(cwd);
+  if (!repo) return;
+  const answer = ask ? await ask(`\nProtect the default branch of ${repo} now (no force push or deletion, PR rule, admin bypass)? [y/N] `) : '';
+  if (!/^y(es)?$/i.test(answer.trim())) {
+    console.log(`\nTo protect main later: npx @cybercris/harness-kit protect ${repo}`);
+    return;
+  }
+  try {
+    console.log(protect({ repo, gh }));
+  } catch (err) {
+    console.log(`Could not protect ${repo}: ${err.message}`);
+  }
+}
+
+export async function run(argv, cwd = process.cwd(), deps = {}) {
   const opts = parseArgs(argv);
   const [cmd, ...rest] = opts._;
   if (opts.help || !cmd) {
     console.log(HELP);
     return;
+  }
+
+  if (cmd !== 'protect' && (opts.dryRun || opts.checks !== undefined)) {
+    throw new Error('--checks and --dry-run work only with "protect".');
   }
 
   if (cmd === 'init') {
@@ -70,7 +109,14 @@ export async function run(argv, cwd = process.cwd()) {
     [...res.skipped, ...res.skills.skipped.map((f) => `${f} (edited by you, kept)`)].forEach((f) => console.log(`  kept     ${f}`));
     const agentsText = fs.readFileSync(path.join(cwd, 'AGENTS.md'), 'utf8');
     if (TODO_MARKER.test(agentsText)) console.log('\nAGENTS.md has TODO lines (stack or commands not detected). Fill them in before running check.');
+    await offerProtect(cwd, deps);
     console.log('\nNext: open AGENTS.md, fix anything the detection got wrong, then run "npx @cybercris/harness-kit check".');
+    return;
+  }
+
+  if (cmd === 'protect') {
+    const repo = rest[0] ?? githubRepo(cwd);
+    console.log(protect({ repo, checks: parseChecks(opts.checks), dryRun: opts.dryRun, gh: deps.gh }));
     return;
   }
 
@@ -124,7 +170,7 @@ export async function run(argv, cwd = process.cwd()) {
   }
 
   if (cmd === 'check') {
-    const { problems, warnings } = check(cwd);
+    const { problems, warnings } = check(cwd, deps);
     warnings.forEach((w) => console.log(`  warn     ${w}`));
     problems.forEach((p) => console.log(`  problem  ${p}`));
     if (!problems.length) console.log(warnings.length ? '\nOK, with warnings.' : 'OK. Harness looks healthy.');

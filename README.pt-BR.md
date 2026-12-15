@@ -36,7 +36,7 @@ PROGRESS.md                    log para a próxima sessão continuar de onde par
 
 ## Skills e prompts
 
-São 42 skills em 11 categorias e 32 prompts. `npx @cybercris/harness-kit list` mostra tudo. O `init` instala as quatro principais; com `add` você escolhe skills soltas ou uma categoria inteira:
+São 43 skills em 11 categorias e 32 prompts. `npx @cybercris/harness-kit list` mostra tudo. O `init` instala as quatro principais; com `add` você escolhe skills soltas ou uma categoria inteira:
 
 ```bash
 npx @cybercris/harness-kit add security-check write-tests   # skills soltas
@@ -50,7 +50,7 @@ npx @cybercris/harness-kit prompt fix-bug
 | `workflow` | `plan-first`, `verify-before-done`, `rule-from-mistake`, `progress-log`, `task-breakdown`, `context-budget`, `docs-sync` |
 | `quality` | `debug-systematically`, `write-tests`, `characterization-tests`, `flaky-test-hunter`, `e2e-tests`, `safe-refactor`, `code-review`, `performance-profile`, `error-handling` |
 | `security` | `security-check`, `secrets-hygiene`, `dependency-audit`, `llm-app-guardrails` |
-| `git` | `commit-and-pr`, `resolve-merge-conflict`, `git-recovery`, `release-notes` |
+| `git` | `commit-and-pr`, `resolve-merge-conflict`, `git-recovery`, `release-notes`, `protect-main` |
 | `architecture` | `write-adr`, `api-design`, `database-migration`, `sql-review`, `observability` |
 | `frontend` | `react-ts-conventions`, `accessibility-audit`, `frontend-performance`, `css-layout-debug` |
 | `backend` | `node-backend-conventions`, `python-conventions` |
@@ -60,6 +60,18 @@ npx @cybercris/harness-kit prompt fix-bug
 | `product` | `market-truth-check` |
 
 Prompts: `new-feature`, `split-task`, `api-endpoint`, `db-migration`, `write-adr`, `explain-codebase`, `fix-bug`, `flaky-test`, `performance`, `refactor`, `remove-dead-code`, `tighten-types`, `upgrade-deps`, `write-tests`, `review`, `security-audit`, `accessibility-audit`, `dependency-audit`, `pr-description`, `release-notes`, `write-readme`, `add-observability`, `incident-postmortem`, `mcp-tool`, `llm-eval-set`, `rule-from-mistake`, `session-handoff`, `stress-test-plan`, `decision-matrix`, `interview-me`, `learn-topic`, `tighten-text`.
+
+## Proteger a main
+
+Um repo novo começa com a `main` desprotegida. Este comando aplica um ruleset para quem desenvolve sozinho: sem apagar a branch, sem force push, PR com 0 aprovações e bypass do admin.
+
+```bash
+npx @cybercris/harness-kit protect --dry-run        # só mostra o ruleset
+npx @cybercris/harness-kit protect                  # aplica no repo do origin
+npx @cybercris/harness-kit protect owner/repo --checks "test,build"
+```
+
+Precisa do [GitHub CLI](https://cli.github.com) logado como admin do repo. Status checks só entram quando você passa os nomes exatos dos jobs; rodar de novo sem `--checks` mantém os que já existem. Em repo privado no plano grátis o GitHub não permite rulesets. O `init` oferece esse passo quando o `origin` está no GitHub, com "não" como padrão.
 
 ## Como o harness melhora
 
@@ -82,7 +94,7 @@ Fora do kit, só linkados de propósito.
 
 ## Não incluído de propósito
 
-Nenhuma regra de empresa, nenhum segredo, nenhuma telemetria, nenhuma chamada de rede.
+Nenhuma regra de empresa, nenhum segredo, nenhuma telemetria. As únicas chamadas de rede vão para o GitHub pelo seu próprio `gh`: o `protect` e o aviso de ruleset do `check` quando o `origin` está no github.com.
 
 ## Contribuindo
 

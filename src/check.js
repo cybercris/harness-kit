@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { readIfExists, parseFrontmatter } from './fsutil.js';
+import { githubRepo, hasNoRuleset } from './protect.js';
 
 /** Placeholders written by init; a plain "TODO" in a legitimate rule does not count. */
 export const TODO_MARKER = /TODO: (describe the stack|command that runs)/;
@@ -10,7 +11,7 @@ const SECRET =
   /\b(password|secret|api[_-]?key)\s*[:=]\s*(?!["'`]?(?:(?:process\.env|import\.meta\.env|os\.environ)[\w.\[\]"']*|\$\{\w+\}|<[^>\n]*>)["'`;,.)]*[ \t]*\r?$)\S{8,}/im;
 
 /** Returns { problems: string[], warnings: string[] }. Exit code 1 only on problems. */
-export function check(cwd) {
+export function check(cwd, { gh } = {}) {
   const problems = [];
   const warnings = [];
   const agents = readIfExists(path.join(cwd, 'AGENTS.md'));
@@ -61,5 +62,9 @@ export function check(cwd) {
   }
 
   if (readIfExists(path.join(cwd, 'PROGRESS.md')) === null) warnings.push('PROGRESS.md not found: the next session starts with no memory of this one.');
+  const repo = githubRepo(cwd);
+  if (repo && hasNoRuleset(repo, gh)) {
+    warnings.push(`${repo} has no active branch ruleset, so main is not protected. Run: npx @cybercris/harness-kit protect`);
+  }
   return { problems, warnings };
 }
