@@ -316,3 +316,21 @@ test('llm-guard fences untrusted text, times out fetches and logs cost', async (
   lib.logCost({ model: 'm', inputTokens: 10, outputTokens: 2 }, file);
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).inputTokens, 10);
 });
+
+test('coverage gate runs the tests the test script runs', { skip: oldNode }, () => {
+  const d = project({
+    pkg: { type: 'module', scripts: { test: 'node --test --test-reporter=dot "test/unit/*.test.js"' } },
+    files: {
+      'a.js': 'export const used = () => 1;\n',
+      'test/unit/a.test.js': "import test from 'node:test';\nimport { used } from '../../a.js';\ntest('t', () => used());\n",
+      'test/integration/db.test.js': "import test from 'node:test';\ntest('needs a database', () => { throw new Error('no DATABASE_URL'); });\n",
+    },
+  });
+  const res = node(d, script('coverage-gate.mjs'), '--min', '10');
+  assert.equal(res.status, 0, res.stdout + res.stderr);
+});
+
+test('--coverage is refused when the test script is more than one command', async () => {
+  const d = project({ pkg: { name: 'x', scripts: { test: 'tsc && node --test dist/' } } });
+  await assert.rejects(() => cli(['init', '--profile', 'node-ts', '--coverage', '60'], d), /node:test, vitest or jest/);
+});

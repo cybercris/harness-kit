@@ -88,20 +88,41 @@ function api(gh, args, input) {
   return JSON.parse(res.stdout || 'null');
 }
 
+/**
+ * The review ruleset is the user's to tune: keep what is on GitHub, add only what is missing.
+ * Deletion and force push leave it, because the guard holds them now.
+ */
+function mergeReview(current, wanted, checks) {
+  const rules = (current.rules ?? []).filter((r) => r.type !== 'deletion' && r.type !== 'non_fast_forward');
+  if (!rules.some((r) => r.type === 'pull_request')) rules.unshift(wanted.rules.find((r) => r.type === 'pull_request'));
+  if (checks.length) {
+    const at = rules.findIndex((r) => r.type === STATUS_CHECKS);
+    const next = wanted.rules.find((r) => r.type === STATUS_CHECKS);
+    const old = rules[at]?.parameters.required_status_checks ?? [];
+    const list = checks.map((context) => old.find((c) => c.context === context) ?? { context });
+    const parameters = { ...(rules[at] ?? next).parameters, required_status_checks: list };
+    rules[at === -1 ? rules.length : at] = { type: STATUS_CHECKS, parameters };
+  }
+  return {
+    name: wanted.name,
+    target: wanted.target,
+    enforcement: current.enforcement ?? wanted.enforcement,
+    bypass_actors: current.bypass_actors ?? wanted.bypass_actors,
+    conditions: current.conditions ?? wanted.conditions,
+    rules,
+  };
+}
+
 /** Creates both rulesets, or updates the ones with the same names. Returns a message for the user. */
 export function protect({ repo, checks = [], dryRun = false, gh = runGh }) {
   if (!repo || !validRepo(repo)) throw new Error('pass owner/repo, or run inside a clone whose origin is on github.com.');
-  const [guard, review] = buildRulesets(checks);
+  let [guard, review] = buildRulesets(checks);
   if (dryRun) return `Dry run for ${repo}, nothing was changed.\n${JSON.stringify([guard, review], null, 2)}`;
 
   const base = `repos/${repo}/rulesets`;
   const list = api(gh, [`${base}?includes_parents=false&per_page=100`]);
   const id = (name) => list.find((r) => r.name === name)?.id;
-  // A re-run without --checks must not silently drop the checks that already gate merges.
-  if (id(RULESET_NAME) && !checks.length) {
-    const kept = api(gh, [`${base}/${id(RULESET_NAME)}`]).rules?.find((r) => r.type === STATUS_CHECKS);
-    if (kept) review.rules.push(kept);
-  }
+  if (id(RULESET_NAME)) review = mergeReview(api(gh, [`${base}/${id(RULESET_NAME)}`]), review, checks);
   // Guard first: an older single ruleset keeps protecting history until the guard exists.
   for (const body of [guard, review]) {
     const found = id(body.name);
@@ -110,7 +131,7 @@ export function protect({ repo, checks = [], dryRun = false, gh = runGh }) {
 
   const count = review.rules.find((r) => r.type === STATUS_CHECKS)?.parameters.required_status_checks.length ?? 0;
   const verb = id(RULESET_NAME) ? 'Updated' : 'Created';
-  return `${verb} "${GUARD_NAME}" (no force push or deletion, no bypass) and "${RULESET_NAME}" (admin bypass, 0 approvals, ${count} status check${count === 1 ? '' : 's'}) on ${repo}.`;
+  return `${verb} "${GUARD_NAME}" (no force push or deletion, no bypass) and "${RULESET_NAME}" (${count} status check${count === 1 ? '' : 's'}) on ${repo}.`;
 }
 
 /** What check should say about the rulesets, or null. Unknown is not a problem. */

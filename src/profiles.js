@@ -198,7 +198,9 @@ export function planProfile(cwd, { profile, coverage }) {
   const has = (f) => fs.existsSync(path.join(cwd, f));
   manager.berry = manager.pm === 'yarn' && (has('.yarnrc.yml') || /^yarn@(?!1\.)/.test(pkg.packageManager ?? ''));
   const testScript = pkg.scripts?.test;
-  if (coverage !== undefined && !deps.vitest && !deps.jest && testScript && !testScript.includes('no test specified') && !/\b(node|tsx)\b.*\s--test\b/.test(testScript)) {
+  // The gate reuses the script's arguments, which only works for one plain node or tsx command.
+  const reusable = /^(node|tsx)\s(.*\s)?--test(\s|$)/.test(testScript ?? '') && !/[;&|$`<>]/.test(testScript);
+  if (coverage !== undefined && !deps.vitest && !deps.jest && testScript && !testScript.includes('no test specified') && !reusable) {
     throw new Error(`--coverage measures node:test, vitest or jest, and "${testScript}" is none of them.`);
   }
 

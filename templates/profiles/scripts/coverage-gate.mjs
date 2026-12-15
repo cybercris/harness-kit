@@ -6,6 +6,7 @@
  *   node scripts/coverage-gate.mjs --from coverage/lcov.info   (report already written by vitest, jest or c8)
  *
  * The threshold also comes from MIN_LINE_COVERAGE. Node only measures files the tests load.
+ * The flags and paths of a "node --test ..." or "tsx --test ..." test script are reused.
  */
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -19,12 +20,27 @@ const option = (name) => (own.includes(name) ? own[own.indexOf(name) + 1] : unde
 const min = Number(option('--min') ?? process.env.MIN_LINE_COVERAGE ?? 75);
 const report = option('--from') ?? 'coverage/lcov.info';
 
+/** Arguments of the project's test script, so the gate measures the same tests "npm test" runs. */
+function testArgs() {
+  let script = '';
+  try {
+    script = JSON.parse(fs.readFileSync('package.json', 'utf8')).scripts?.test ?? '';
+  } catch {
+    return [];
+  }
+  const words = (script.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((w) => w.replace(/^(["'])(.*)\1$/, '$2'));
+  if (!['node', 'tsx'].includes(words[0]) || !words.includes('--test')) return [];
+  // The gate sets its own reporters: Node needs one destination for each.
+  const rest = words.slice(1).filter((w, i, all) => !/^--test-reporter(-destination)?(=|$)/.test(w) && !/^--test-reporter(-destination)?$/.test(all[i - 1] ?? ''));
+  return [...(words[0] === 'tsx' ? ['--import', 'tsx'] : []), ...rest.filter((w) => w !== '--test')];
+}
+
 if (!option('--from')) {
   fs.mkdirSync('coverage', { recursive: true });
   const res = spawnSync(
     process.execPath,
     [...extra, '--test', '--experimental-test-coverage', '--test-reporter=spec', '--test-reporter-destination=stdout',
-      '--test-reporter=lcov', `--test-reporter-destination=${report}`],
+      '--test-reporter=lcov', `--test-reporter-destination=${report}`, ...testArgs()],
     { stdio: 'inherit', shell: false },
   );
   if (res.status !== 0) process.exit(res.status || 1);

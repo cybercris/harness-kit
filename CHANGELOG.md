@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- `protect` keeps your changes to `Protect main (solo dev)` when run again.
+- The coverage gate runs the same tests as a `node --test` or `tsx --test` script; compound scripts are refused.
 - `protect` now creates two rulesets, so admins can no longer force push or delete `main` by accident. Run it again to upgrade the single ruleset; `check` warns until then.
 - The Dockerfile is only written with `package-lock.json`, a `build` script and `"start": "node dist/<file>.js"`; `llm-app` also copies `lib/`.
 - `--coverage`: the job builds first, is refused for test runners it cannot measure, and survives a new `init`.

@@ -243,7 +243,7 @@ npx @cybercris/harness-kit protect owner/repo --checks "test,build"
 - `Protect main (solo dev)`: changes go through a pull request with **0 required approvals**.
 - Repository admins bypass the pull request rule and the status checks, so your own pushes are not blocked.
 - Status checks are required only when you pass the exact job names with `--checks`. A name that never reports would block every merge. Running again without `--checks` keeps the checks already there.
-- Running it again updates those two rulesets instead of adding more. Run it once to upgrade the single ruleset of earlier versions.
+- Running it again updates those two rulesets instead of adding more, and keeps what you changed on `Protect main (solo dev)`: approvals, extra rules, bypass actors, targets. Run it once to upgrade the single ruleset of earlier versions.
 - Needs the [GitHub CLI](https://cli.github.com) signed in as a repo admin. Rulesets on private repos need a paid plan.
 
 `init` offers this step when `origin` is on GitHub. The default answer is no, and without a terminal it only prints the command.

@@ -194,3 +194,37 @@ test('--checks keeps the commas inside a matrix job name', () => {
     'CodeQL Analyze (javascript-typescript)',
   ]);
 });
+
+test('running protect again keeps what the user tuned on the review ruleset', async () => {
+  const existing = {
+    id: 7,
+    name: NAME,
+    enforcement: 'evaluate',
+    bypass_actors: [{ actor_id: 42, actor_type: 'Integration', bypass_mode: 'always' }],
+    conditions: { ref_name: { include: ['~DEFAULT_BRANCH', 'refs/heads/release/*'], exclude: [] } },
+    rules: [
+      { type: 'deletion' },
+      { type: 'non_fast_forward' },
+      { type: 'required_signatures' },
+      { type: 'pull_request', parameters: { required_approving_review_count: 1, require_code_owner_review: true } },
+      { type: 'required_status_checks', parameters: { strict_required_status_checks_policy: true, required_status_checks: [{ context: 'Build', integration_id: 15368 }] } },
+    ],
+  };
+  const run = async (args) => {
+    const fake = fakeGh(OK([{ id: 7, name: NAME }]), OK(existing), OK({ id: 8 }), OK({ id: 7 }));
+    await cli(['protect', 'me/app', ...args], tmp(), { gh: fake.gh });
+    return fake.calls[3].body;
+  };
+
+  const body = await run([]);
+  assert.equal(body.enforcement, 'evaluate');
+  assert.deepEqual(body.bypass_actors, existing.bypass_actors);
+  assert.deepEqual(body.conditions, existing.conditions);
+  // Only the two rules that moved to the guard leave.
+  assert.deepEqual(body.rules, existing.rules.slice(2));
+  assert.equal(body.id, undefined);
+
+  const checks = (await run(['--checks', 'Build,Lint'])).rules.find((r) => r.type === 'required_status_checks').parameters;
+  assert.equal(checks.strict_required_status_checks_policy, true);
+  assert.deepEqual(checks.required_status_checks, [{ context: 'Build', integration_id: 15368 }, { context: 'Lint' }]);
+});
