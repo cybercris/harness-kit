@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.0-experimental.1
+Experimental tag, not published to npm.
+
 - `init --profile base|node-ts|web-app|llm-app` writes CI, CodeQL, Dependabot, PR and issue templates, secret-hygiene `.gitignore` lines, guardian scripts, a non-root Dockerfile and LLM guardrails. Each profile includes the one before it. Existing files are kept.
 - `--coverage <pct>` adds a zero-dependency line coverage gate (off by default).
 - `check` warns about missing pieces of the chosen profile.
