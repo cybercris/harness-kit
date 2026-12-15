@@ -31,7 +31,8 @@ export function detectStack(cwd) {
     if (deps['@angular/core']) stack.push('Angular');
     return {
       stack: stack.join(' + '),
-      test: scripts.test ? (pm === 'npm' ? 'npm test' : `${pm} test`) : null,
+      // "npm init" writes a test script that always fails: that is no test command.
+      test: scripts.test && !scripts.test.includes('no test specified') ? (pm === 'npm' ? 'npm test' : `${pm} test`) : null,
       lint: scripts.lint ? run('lint') : null,
       typecheck: scripts.typecheck ? run('typecheck') : deps.typescript ? 'npx tsc --noEmit' : null,
       build: scripts.build ? run('build') : null,

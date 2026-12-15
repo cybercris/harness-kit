@@ -1,14 +1,14 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { PKG_ROOT, listSkills, listPrompts, parseFrontmatter } from './fsutil.js';
-import { init, installSkills, resolveSkills, TOOLS } from './init.js';
+import { init, installSkills, installedSkills, resolveSkills, TOOLS } from './init.js';
 import { check, TODO_MARKER } from './check.js';
 import { CATEGORIES, categoryOf } from './categories.js';
 
 const HELP = `harness-kit: rules, skills and prompts for AI coding agents
 
 Usage
-  npx @cybercris/harness-kit init [--tools claude,gemini,codex] [--skills core|all|a,b] [--force]
+  npx @cybercris/harness-kit init [--tools claude,gemini,codex] [--skills core|all|a,b]
   npx @cybercris/harness-kit add <skill|category...> install more skills (e.g. add frontend security)
   npx @cybercris/harness-kit update [--force]        refresh installed skills (skips files you edited)
   npx @cybercris/harness-kit list                    show skills and prompts
@@ -18,7 +18,7 @@ Usage
 Options
   --tools   claude,gemini,codex (default: claude,gemini,codex)
   --skills  core (default), all, or a comma list
-  --force   overwrite files that already exist
+  --force   (add, update) overwrite skill files you edited
 `;
 
 function parseArgs(argv) {
@@ -38,6 +38,12 @@ function parseArgs(argv) {
   return opts;
 }
 
+function requireSkillsFolder(tools) {
+  if (tools.every((t) => !TOOLS[t].skillsDir)) {
+    throw new Error(`${tools.join(', ')} reads AGENTS.md directly and has no skills folder. Nothing to install.`);
+  }
+}
+
 function parseTools(arg) {
   const tools = (arg || 'claude,gemini,codex').split(',').map((s) => s.trim()).filter(Boolean);
   const bad = tools.filter((t) => !TOOLS[t]);
@@ -54,8 +60,12 @@ export async function run(argv, cwd = process.cwd()) {
   }
 
   if (cmd === 'init') {
-    const res = init({ cwd, tools: parseTools(opts.tools), skills: resolveSkills(opts.skills), force: opts.force });
+    if (opts.force) {
+      throw new Error('init never overwrites your files. To regenerate one, delete it, then run init. For skills, use "update --force".');
+    }
+    const res = init({ cwd, tools: parseTools(opts.tools), skills: resolveSkills(opts.skills) });
     res.created.forEach((f) => console.log(`  created  ${f}`));
+    res.updated.forEach((f) => console.log(`  updated  ${f}`));
     res.skills.written.forEach((f) => console.log(`  skill    ${f}`));
     [...res.skipped, ...res.skills.skipped.map((f) => `${f} (edited by you, kept)`)].forEach((f) => console.log(`  kept     ${f}`));
     const agentsText = fs.readFileSync(path.join(cwd, 'AGENTS.md'), 'utf8');
@@ -67,7 +77,9 @@ export async function run(argv, cwd = process.cwd()) {
   if (cmd === 'add') {
     if (!rest.length) throw new Error('usage: harness-kit add <skill...>');
     const skills = resolveSkills(rest.join(','));
-    const res = installSkills({ cwd, tools: parseTools(opts.tools), skills, force: opts.force });
+    const tools = parseTools(opts.tools);
+    requireSkillsFolder(tools);
+    const res = installSkills({ cwd, tools, skills, force: opts.force });
     res.written.forEach((f) => console.log(`  skill    ${f}`));
     res.skipped.forEach((f) => console.log(`  kept     ${f} (edited by you, use --force)`));
     return;
@@ -76,11 +88,15 @@ export async function run(argv, cwd = process.cwd()) {
   if (cmd === 'update') {
     const manifest = path.join(cwd, '.harness', 'manifest.json');
     if (!fs.existsSync(manifest)) throw new Error('no .harness/manifest.json here. Run "harness-kit init" first.');
-    const known = Object.keys(JSON.parse(fs.readFileSync(manifest, 'utf8')).files);
-    const names = [...new Set(known.map((f) => f.split(path.sep).slice(-2)[0]))].filter((n) => listSkills().includes(n));
-    const res = installSkills({ cwd, tools: parseTools(opts.tools), skills: names, force: opts.force });
-    res.written.forEach((f) => console.log(`  updated  ${f}`));
-    res.skipped.forEach((f) => console.log(`  kept     ${f} (edited by you, use --force)`));
+    const tools = parseTools(opts.tools);
+    requireSkillsFolder(tools);
+    for (const tool of tools) {
+      const skills = installedSkills(cwd, tool);
+      if (!skills.length) continue;
+      const res = installSkills({ cwd, tools: [tool], skills, force: opts.force });
+      res.written.forEach((f) => console.log(`  updated  ${f}`));
+      res.skipped.forEach((f) => console.log(`  kept     ${f} (edited by you, use --force)`));
+    }
     return;
   }
 

@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+- **Breaking:** `init --force` is gone, because it deleted the rules you had written in `AGENTS.md`. To regenerate a file, delete it and run `init`.
+- `init` adds `@AGENTS.md` to an existing `CLAUDE.md` or `GEMINI.md`, keeping its content.
+- `add` and `update` with only `--tools codex` now fail with an explanation instead of doing nothing.
+- `update` works across Windows and Linux (manifest paths use `/`), ignores CRLF line endings, and only refreshes what each tool has installed.
+- Detected stacks without a test or lint command get `(none)` and a warning, so the first `check` passes. The npm placeholder test script is ignored.
+- `check` no longer flags references to environment variables as secrets.
+- CI also runs on Windows.
 - Five thinking prompts: `stress-test-plan`, `decision-matrix`, `interview-me`, `learn-topic`, `tighten-text` (32 prompts). Topics prompted by a public post from gut1n; wording is original.
 - `docs/external-skills.md`: audited third-party skills with license, pinned commit, hooks and telemetry. Referenced, not bundled.
 

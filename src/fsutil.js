@@ -7,6 +7,9 @@ export const PKG_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)
 
 export const sha = (text) => crypto.createHash('sha256').update(text).digest('hex').slice(0, 16);
 
+/** Line endings change with git checkouts; they are not edits. */
+export const toLf = (text) => text.replace(/\r\n/g, '\n');
+
 export function readIfExists(file) {
   try {
     return fs.readFileSync(file, 'utf8');

@@ -5,6 +5,10 @@ import { readIfExists, parseFrontmatter } from './fsutil.js';
 /** Placeholders written by init; a plain "TODO" in a legitimate rule does not count. */
 export const TODO_MARKER = /TODO: (describe the stack|command that runs)/;
 
+/** A secret-like assignment, unless the whole value only points somewhere else (env var, <placeholder>). */
+const SECRET =
+  /\b(password|secret|api[_-]?key)\s*[:=]\s*(?!["'`]?(?:(?:process\.env|import\.meta\.env|os\.environ)[\w.\[\]"']*|\$\{\w+\}|<[^>\n]*>)["'`;,.)]*[ \t]*\r?$)\S{8,}/im;
+
 /** Returns { problems: string[], warnings: string[] }. Exit code 1 only on problems. */
 export function check(cwd) {
   const problems = [];
@@ -20,7 +24,12 @@ export function check(cwd) {
     if (TODO_MARKER.test(agents)) problems.push('AGENTS.md still has TODO placeholders from the template. Fill them in.');
     if (!/##\s*(Definition of done|Done)/i.test(agents)) problems.push('AGENTS.md has no "Definition of done" section.');
     if (!/##\s*Rules/i.test(agents)) warnings.push('AGENTS.md has no "Rules" section (where each repeated mistake becomes a line).');
-    if (/\b(password|secret|api[_-]?key)\s*[:=]\s*\S{8,}/i.test(agents)) problems.push('AGENTS.md looks like it contains a secret. Remove it.');
+    for (const [label, name] of [['Test', 'test'], ['Lint', 'lint']]) {
+      if (new RegExp(`^- ${label}:\\s*\`\\(none\\)\``, 'm').test(agents)) {
+        warnings.push(`AGENTS.md has no ${name} command. The agent cannot verify that part of its work.`);
+      }
+    }
+    if (SECRET.test(agents)) problems.push('AGENTS.md looks like it contains a secret. Remove it.');
   }
 
   for (const entry of ['CLAUDE.md', 'GEMINI.md']) {

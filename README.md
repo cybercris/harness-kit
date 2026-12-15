@@ -190,7 +190,7 @@ npx @cybercris/harness-kit prompt fix-bug
 
 | Command | What it does |
 |---|---|
-| `init` | Creates `AGENTS.md`, entry files, `PROGRESS.md` and skills. Never overwrites without `--force`. |
+| `init` | Creates `AGENTS.md`, entry files, `PROGRESS.md` and skills. Never overwrites your files; adds `@AGENTS.md` to an existing `CLAUDE.md` or `GEMINI.md`. |
 | `add <skill or category...>` | Installs more skills, one by one or a whole category. |
 | `update` | Refreshes installed skills. Skips files you edited. |
 | `list` | Shows skills and prompts. |
