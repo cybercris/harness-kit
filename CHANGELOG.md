@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.4.3
+- `AGENTS.md` template: the handoff rule now reads "Before stopping, every time, update `PROGRESS.md` with what was agreed for next time" instead of "After a long session...". In a pilot where each conversation started from a fresh clone (only committed files travel), the old wording did not fire in short conversations and `PROGRESS.md` stayed empty; the new wording did in 2 of 2 runs, matching a hand-written 5-line rule. n=2, one repo, one model: an indication, not proof. Existing projects keep their `AGENTS.md`; edit the line by hand.
 ## 0.4.2
 - `check` warns when `CLAUDE.md` or `GEMINI.md` carry 5 or more lines of their own next to `@AGENTS.md`: tools other than Claude never see them.
 - New `antigravity` target: `init --tools antigravity` installs skills in `.agents/skills`, the only folder Antigravity reads. It is part of the default tools; `gemini` stays for the legacy CLI. `check` validates `.agents/skills` too.

@@ -20,7 +20,7 @@ Do not say a task is finished until all of this is true:
 - Read the code that already does something similar before writing new code.
 - If a command fails, read the error and fix the cause. Never delete or skip a test to make it green.
 - If you are unsure, ask one specific question instead of guessing.
-- After a long session, update `PROGRESS.md` before stopping.
+- Before stopping, every time, update `PROGRESS.md` with what was agreed for next time.
 
 ## Boundaries
 - Ask before: new dependencies, changing public APIs, database migrations, deleting files.
