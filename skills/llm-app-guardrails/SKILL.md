@@ -12,6 +12,9 @@ description: Use when building features that call an LLM (prompts with user or w
 - Set a timeout and a retry limit on every model call. Have a fallback for when the model is down.
 - Log prompts, outputs, tool calls and token usage, without secrets or personal data.
 - Cap tokens per request and per user. Pick the cheapest model that passes your evals.
+- Agents only: set a maximum number of steps and a cost limit per run, and stop when the same call repeats with the same result.
+- Agents only: write one policy per kind of action and check it in code, not in the prompt. A safe default is read allowed, write after approval, execute blocked. Log each decision, including who approved it.
+- Start with one agent. Split into an orchestrator and workers only when the parts are independent, because several agents spend many more tokens. A handoff carries the task, the limits and the context the worker needs.
 - Do not invent facts: ground answers in provided sources and say when the answer is not there.
 
 Report which guardrails apply to the feature and which risks remain.
