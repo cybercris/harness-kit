@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- `AGENTS.md` template: "Ask before" now includes deploying, publishing, sending messages and spending money, and the agent stops after 3 failed attempts at the same problem. Existing projects keep their `AGENTS.md`; edit the lines by hand.
+- Skills for apps with agents: `llm-app-guardrails` adds step and cost limits, a policy per kind of action and when to split into several agents; `llm-evals` adds final-state grading, repeated runs and transcripts; `observability` adds a trace per LLM run.
+- Not measured: these lines were not tested for their effect on agent behavior.
+
 ## 0.4.3
 - `AGENTS.md` template: the handoff rule now reads "Before stopping, every time, update `PROGRESS.md` with what was agreed for next time" instead of "After a long session...". In a pilot where each conversation started from a fresh clone (only committed files travel), the old wording did not fire in short conversations and `PROGRESS.md` stayed empty; the new wording did in 2 of 2 runs, matching a hand-written 5-line rule. n=2, one repo, one model: an indication, not proof. Existing projects keep their `AGENTS.md`; edit the line by hand.
 ## 0.4.2

@@ -19,11 +19,12 @@ Do not say a task is finished until all of this is true:
 - Non-trivial change (more than 3 files or unclear scope): write a short plan first and wait for a yes.
 - Read the code that already does something similar before writing new code.
 - If a command fails, read the error and fix the cause. Never delete or skip a test to make it green.
+- After 3 failed attempts at the same problem, stop and say what you tried and what you need.
 - If you are unsure, ask one specific question instead of guessing.
 - Before stopping, every time, update `PROGRESS.md` with what was agreed for next time.
 
 ## Boundaries
-- Ask before: new dependencies, changing public APIs, database migrations, deleting files.
+- Ask before: new dependencies, changing public APIs, database migrations, deleting files, deploying, publishing, sending messages, spending money.
 - Never: commit secrets, edit generated files, force-push, touch anything outside this repo.
 
 ## Rules
